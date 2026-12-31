@@ -15,7 +15,7 @@
       content="default-src 'self'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com; img-src 'self' data:; connect-src 'self'; form-action 'self'; base-uri 'self'"
     />
     <link rel="icon" href="logo.png" />
-    <link rel="stylesheet" href="style.css?v=21" />
+    <link rel="stylesheet" href="style.css?v=22" />
   </head>
   <body>
     <header class="masthead">
@@ -65,7 +65,31 @@
             <p>Explore entrance exams, degrees and the careers they lead to.</p>
             <div id="home-search"></div>
           </div>
-          <img class="campus" alt="" width="650" height="394" src="campus.svg" />
+          <div class="campus" aria-hidden="true">
+            <img alt="" width="650" height="394" src="campus.svg" />
+            <svg class="flight" preserveAspectRatio="xMidYMax meet" viewBox="0 0 650 394" fill="none">
+              <g class="flight-trail">
+                <path
+                  d="M0 173C82 169 122 112 84 99S61 188 159 114L192 88"
+                  stroke="#e0ffab"
+                  stroke-dasharray="4 6"
+                  stroke-width="2.2"
+                  stroke-linecap="round"
+                />
+              </g>
+              <g class="paper-plane">
+                <path
+                  d="M152 65 237 44 197 109 186 82Z"
+                  fill="#baf449"
+                  stroke="#cbff71"
+                  stroke-width="2.5"
+                  stroke-linejoin="round"
+                />
+                <path d="m186 82-6 20 57-58Z" fill="#fcffde" />
+                <path d="m180 102 11-11-5-9Z" fill="#577729" />
+              </g>
+            </svg>
+          </div>
         </div>
       </section>
       <section class="shell gallery" id="pathways" aria-labelledby="path-title">
@@ -186,9 +210,9 @@
     <div role="status" id="toast" hidden></div>
     <noscript>Enable JavaScript to explore these pathways.</noscript>
     <script src="examData.js?v=4"></script>
-    <script src="icons.js?v=21"></script>
-    <script src="layout.js?v=21"></script>
-    <script src="graph.js?v=21"></script>
-    <script src="app.js?v=21"></script>
+    <script src="icons.js?v=22"></script>
+    <script src="layout.js?v=22"></script>
+    <script src="graph.js?v=22"></script>
+    <script src="app.js?v=22"></script>
   </body>
 </html>

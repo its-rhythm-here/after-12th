@@ -316,9 +316,7 @@ body.exploring {
   height: auto;
   width: 55%;
   max-height: 100%;
-  object-fit: contain;
-  object-position: bottom;
-  pointer-events: none;
+  aspect-ratio: 650 / 394;
 }
 #home-search {
   width: min(520px, 93%);
@@ -590,17 +588,6 @@ kbd {
   position: absolute;
   top: 23px;
   right: 22px;
-  color: var(--tint);
-  transition: transform 0.18s;
-}
-.path-card:hover {
-  transform: translateY(-2px);
-  box-shadow: var(--shadow);
-  border-color: var(--tint);
-  background-color: color-mix(in srgb, var(--tint) 16%, var(--canvas));
-}
-.path-card:hover > .icon {
-  transform: translate(2px, -2px);
   color: var(--tint);
 }
 #home-cards.as-list {
@@ -906,7 +893,6 @@ kbd {
 }
 .node-group:is(:hover, :focus-visible) .station {
   box-shadow: 0 0 0 6px color-mix(in srgb, var(--tint) 16%, transparent);
-  transform: scale(1.08);
 }
 .rail-arrow {
   fill: none;
@@ -1091,9 +1077,6 @@ kbd {
   overscroll-behavior: contain;
   line-height: 1.55;
   font-size: 15px;
-}
-#modal[open] {
-  animation: enter 0.16s ease-out;
 }
 #modal::backdrop {
   background: rgb(0 0 0 / 64%);
@@ -1289,7 +1272,7 @@ kbd {
 }
 @keyframes enter {
   from {
-    opacity: 0;
+    opacity: 0.88;
     transform: translateY(6px);
   }
   to {
@@ -1940,5 +1923,320 @@ kbd {
   .scope-tabs button {
     font-size: 12px;
     padding-inline: 7px;
+  }
+}
+
+/* The plane and the map both show the direction of travel. Keep all
+   motion optional, with the static layout as the resting position. */
+.campus img,
+.flight {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+  object-position: bottom;
+}
+.flight {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+}
+.card-trail,
+.track .pulse {
+  display: none;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  :root {
+    --ease-out: cubic-bezier(0.22, 1, 0.36, 1);
+    --ease-lift: cubic-bezier(0.2, 0.75, 0.3, 1.24);
+  }
+
+  .hero h1 svg {
+    animation: sweep-in 520ms 110ms var(--ease-out) backwards;
+  }
+  .flight-trail {
+    animation: draw-trail 840ms cubic-bezier(0.24, 0.75, 0.34, 1) backwards;
+  }
+  .paper-plane {
+    transform-box: fill-box;
+    transform-origin: center;
+    animation: take-off 880ms cubic-bezier(0.24, 0.75, 0.34, 1) backwards;
+    transition: translate 440ms var(--ease-lift);
+  }
+  @supports (animation-timeline: scroll()) {
+    .flight {
+      animation: fly-up linear both;
+      animation-timeline: scroll(root block);
+      animation-range: 0px 270px;
+    }
+  }
+
+  .arriving:not(:focus-within) {
+    animation: row-in 440ms var(--delay) var(--ease-out) backwards;
+  }
+  #steps-view li.arriving:not(:last-child)::before {
+    transform-origin: top;
+    animation: connect-steps 310ms var(--delay) var(--ease-out) backwards;
+  }
+  .path-card {
+    transition:
+      transform 280ms var(--ease-out),
+      background-color 230ms,
+      border-color 220ms,
+      box-shadow 230ms;
+  }
+  .path-card .emblem,
+  .brand img,
+  .tab-btn .icon {
+    transition: transform 320ms var(--ease-lift);
+  }
+  .path-card > .icon,
+  .refs a .icon,
+  #map-more .icon,
+  .step > .icon,
+  .sr-item > .icon {
+    transition:
+      transform 250ms var(--ease-out),
+      color 180ms;
+  }
+  .step-copy strong {
+    transition: color 180ms;
+  }
+  .step:focus-visible > .icon,
+  .sr-item[aria-selected='true'] > .icon {
+    transform: translateX(4px);
+  }
+  .path-card:active,
+  .step:active {
+    transform: scale(0.985);
+    transition-duration: 90ms;
+  }
+  .icon-btn:active,
+  .scope-tabs button:active,
+  .switch button:active {
+    transform: scale(0.94);
+    transition-duration: 80ms;
+  }
+  .node-group:focus-visible .station {
+    transform: scale(1.08);
+  }
+  .track.traced path.pulse {
+    display: block;
+    stroke: #fff;
+    opacity: 0;
+    stroke-width: 2.5;
+    stroke-dasharray: 0.12 1.1;
+    animation: trace-link 420ms var(--travel-delay, 0ms) ease-in-out;
+  }
+  #search-results:not([hidden]),
+  #node-tooltip:not([hidden]) {
+    animation: enter 160ms var(--ease-out);
+  }
+  #modal[open] {
+    animation: panel-in 240ms var(--ease-out);
+  }
+  #modal[open]::backdrop {
+    animation: fade-in 180ms ease-out;
+  }
+  @media (max-width: 1000px) {
+    #app.open #sidebar {
+      animation: drawer-in 260ms var(--ease-out);
+    }
+    .scrim:not([hidden]) {
+      animation: fade-in 180ms ease-out;
+    }
+  }
+  @media (max-width: 760px) {
+    #modal[open] {
+      --panel-entry: 30px;
+    }
+  }
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .path-card:hover {
+    box-shadow: var(--shadow);
+    border-color: var(--tint);
+    background-color: color-mix(in srgb, var(--tint) 16%, var(--canvas));
+  }
+  .step:hover {
+    background: color-mix(in srgb, var(--tint) 6%, transparent);
+  }
+  .step:hover > .icon {
+    color: var(--tint);
+  }
+}
+
+@media (hover: hover) and (pointer: fine) and (prefers-reduced-motion: no-preference) {
+  .campus:hover .paper-plane {
+    translate: 8px -6px;
+  }
+  .brand:hover img {
+    transform: rotate(-7deg);
+  }
+  .path-card:hover:not(:active) {
+    transform: translateY(-4px);
+  }
+  /* Keep the bottom edge interactive when a card lifts. */
+  .path-card:hover::after {
+    content: '';
+    position: absolute;
+    top: 100%;
+    inset-inline: 0;
+    height: 6px;
+  }
+  .path-card:hover .emblem {
+    transform: rotate(-7deg) scale(1.06);
+  }
+  .path-card:hover > .icon,
+  .refs a:hover .icon {
+    transform: translate(3px, -3px);
+  }
+  .tab-btn:hover .icon {
+    transform: scale(1.14);
+  }
+  .step:hover > .icon,
+  .sr-item:hover > .icon,
+  #map-more button:hover .icon {
+    transform: translateX(4px);
+  }
+  .node-group:hover .station {
+    transform: scale(1.08);
+  }
+  @media (min-width: 761px) {
+    #home-cards:not(.as-list) .card-trail {
+      display: block;
+      position: absolute;
+      top: 22px;
+      left: 82px;
+      width: calc(100% - 130px);
+      height: 44px;
+      pointer-events: none;
+      fill: none;
+      stroke: var(--tint);
+      stroke-width: 1.8;
+      stroke-linecap: round;
+      stroke-dasharray: 3 6;
+      opacity: 0;
+      clip-path: inset(0 100% 0 0);
+      transition:
+        opacity 150ms,
+        clip-path 260ms ease-in;
+    }
+    #home-cards:not(.as-list) .path-card:is(:hover, :focus-visible) .card-trail {
+      opacity: 0.8;
+      clip-path: inset(0);
+      transition:
+        opacity 120ms,
+        clip-path 460ms cubic-bezier(0.22, 0.62, 0.31, 1);
+    }
+  }
+}
+
+@keyframes sweep-in {
+  from {
+    clip-path: inset(0 100% 0 0);
+  }
+  to {
+    clip-path: inset(0);
+  }
+}
+@keyframes draw-trail {
+  from {
+    clip-path: inset(-4px 82% -4px -4px) fill-box;
+    opacity: 0;
+  }
+  22% {
+    opacity: 1;
+  }
+  to {
+    clip-path: inset(-4px) fill-box;
+  }
+}
+@keyframes take-off {
+  0% {
+    opacity: 0;
+    transform: translate(-127px, 58px) rotate(28deg) scale(0.66);
+  }
+  25% {
+    opacity: 1;
+  }
+  48% {
+    transform: translate(-30px, 14px) rotate(-6deg) scale(0.96);
+  }
+  78% {
+    transform: translate(2px, -1px) rotate(1deg);
+  }
+  100% {
+    transform: none;
+  }
+}
+@keyframes fly-up {
+  from {
+    transform: translate(0, 0);
+  }
+  to {
+    transform: translate(8%, -5%);
+  }
+}
+@keyframes row-in {
+  from {
+    opacity: 0;
+    translate: 0 18px;
+  }
+  to {
+    opacity: 1;
+    translate: 0 0;
+  }
+}
+@keyframes connect-steps {
+  from {
+    transform: scaleY(0);
+  }
+  to {
+    transform: scaleY(1);
+  }
+}
+@keyframes trace-link {
+  0% {
+    stroke-dashoffset: 0.12;
+    opacity: 0;
+  }
+  22%,
+  72% {
+    opacity: 0.95;
+  }
+  100% {
+    stroke-dashoffset: -1;
+    opacity: 0;
+  }
+}
+@keyframes fade-in {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
+}
+@keyframes panel-in {
+  from {
+    opacity: 0.94;
+    transform: translateY(var(--panel-entry, 10px)) scale(0.985);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+@keyframes drawer-in {
+  from {
+    transform: translateX(-22px);
+    opacity: 0.45;
+  }
+  to {
+    transform: none;
+    opacity: 1;
   }
 }

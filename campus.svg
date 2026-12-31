@@ -129,10 +129,6 @@
   <path d="M13 394c18-33 61-34 80-22 13-17 42-19 58 0l7 22Z" fill="#2b226e"/>
   <path d="M35 393q16-48 48-62-3 34-28 62m361 0q22-58 61-66-9 41-41 66m81 1q21-60 63-78-10 42-37 78" fill="#141125"/>
   <path d="M48 393q20-36 53-37-10 21-34 37m377 0q8-25 41-30-10 22-27 30m42 1q-27-45-56-51 15 39 37 51m47 0q23-36 65-37-19 32-39 37" fill="#7962ed"/>
-  <path d="M0 173C82 169 122 112 84 99S61 188 159 114L192 88" stroke="#e0ffab" stroke-dasharray="4 6" stroke-width="2.2" stroke-linecap="round"/>
-  <path d="M152 65 237 44 197 109 186 82Z" fill="#baf449" stroke="#cbff71" stroke-width="2.5" stroke-linejoin="round"/>
-  <path d="m186 82-6 20 57-58Z" fill="#fcffde"/>
-  <path d="m180 102 11-11-5-9Z" fill="#577729"/>
   <use href="#bird" x="446" y="96"/><use href="#bird" transform="translate(475 82) scale(.65)"/>
   <use href="#bird" transform="translate(458 72) scale(.78)"/>
 </svg>

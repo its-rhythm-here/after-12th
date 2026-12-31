@@ -72,11 +72,58 @@ const currentExam = () => EXAM_DATA[state.path];
 const byId = (id) => currentExam()?.nodes.find((n) => n.id === id);
 const glyph = (k) => `<span class="emblem ${content[k][2]}">${icon(content[k][1])}</span>`;
 
+// Reveal rows at the viewport edge. Already visited cards stay still on return.
+const reduceMotion = matchMedia('(prefers-reduced-motion: reduce)');
+const visitedRows = new WeakSet();
+function revealRow(target, order) {
+  visitedRows.add(target);
+  if (reduceMotion.matches || target.matches(':focus-within')) return;
+  target.style.setProperty('--delay', Math.min(order, 4) * 45 + 'ms');
+  target.classList.add('arriving');
+}
+const arrivals =
+  'IntersectionObserver' in window &&
+  new IntersectionObserver(
+    (entries, observer) => {
+      let order = 0;
+      for (const { target, isIntersecting } of entries) {
+        if (!isIntersecting || !target.isConnected || visitedRows.has(target)) continue;
+        observer.unobserve(target);
+        revealRow(target, order++);
+      }
+    },
+    { rootMargin: '0px 0px 12px' }
+  );
+
+function observeRows(list) {
+  if (!arrivals) return;
+  arrivals.disconnect();
+  if (!list || reduceMotion.matches) return;
+  // Start the first row before the initial paint to avoid a flash of visible text.
+  const fresh = Array.from(list.children).filter((el) => !visitedRows.has(el));
+  const visible = fresh.filter((el) => {
+    const box = el.getBoundingClientRect();
+    return box.top < innerHeight + 12 && box.bottom >= 0;
+  });
+  visible.forEach(revealRow);
+  for (const row of fresh) if (!visitedRows.has(row)) arrivals.observe(row);
+}
+function finishArrival(event) {
+  if (event.animationName !== 'row-in' || event.pseudoElement) return;
+  event.target.classList.remove('arriving');
+  event.target.style.removeProperty('--delay');
+}
+document.addEventListener('animationend', finishArrival);
+document.addEventListener('animationcancel', finishArrival);
+
 function buildNavigation() {
   $('home-cards').innerHTML = keys
     .map((k) => {
       const [label, , , desc] = content[k];
       return `<a class="path-card ${content[k][2]}" href="?path=${k}" data-path="${k}">${glyph(k)}
+      <svg class="card-trail" viewBox="0 0 240 48" preserveAspectRatio="none" aria-hidden="true">
+        <path d="M2 25 C65 42 118 8 96 6 C65 3 101 76 237 12" />
+      </svg>
       <div><h3>${esc(label)}</h3><p>${esc(desc)}</p></div>${icon('corner')}</a>`;
     })
     .join('');
@@ -173,6 +220,7 @@ function render(dest, how = 'push', target = null) {
     drawView(target);
     if (how === 'push') $('path-heading').focus({ preventScroll: true });
   }
+  if (home) observeRows($('home-cards'));
   if (how) writeLocation(how);
   if (target && key && byId(target)) showDetails(target, locate(target), Boolean(how));
 }
@@ -213,6 +261,7 @@ function drawView(target) {
   $('steps-view').hidden = isMap;
   scopeControls();
   if (isMap) {
+    observeRows(null);
     graph = createMap($('graph-container'), activeScope, showDetails, target);
     $('steps-view').replaceChildren();
   } else drawSteps();
@@ -261,6 +310,7 @@ function drawSteps() {
     .join('');
   $('steps-view').innerHTML =
     `<div class="steps-head">${variants}<span>${ids.length} steps</span></div><ol>${steps}</ol>`;
+  observeRows($('steps-view').querySelector('ol'));
   if ($('route-select'))
     $('route-select').onchange = (e) => {
       state.route = Number(e.target.value);
@@ -530,7 +580,7 @@ document.addEventListener('click', (e) => {
   switch (action) {
     case 'browse':
       $('pathways').scrollIntoView({
-        behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'instant' : 'smooth',
+        behavior: reduceMotion.matches ? 'instant' : 'smooth',
       });
       break;
     case 'help':
