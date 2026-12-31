@@ -6,14 +6,24 @@ const esc = (value) =>
     (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]
   );
 const content = {
-  JEE: ['Engineering (JEE)', 'engineering', 'sky', 'JEE, IITs, NITs and career options after B.Tech.'],
+  JEE: [
+    'Engineering (JEE)',
+    'engineering',
+    'sky',
+    'JEE, IITs, NITs and career options after B.Tech.',
+  ],
   NEET: [
     'Medical (NEET)',
     'medical',
     'rose',
     'Medical colleges, MBBS, nursing and public health careers.',
   ],
-  BUSINESS: ['Entrepreneurship', 'launch', 'gold', 'From your first business idea to a funded startup.'],
+  BUSINESS: [
+    'Entrepreneurship',
+    'launch',
+    'gold',
+    'From your first business idea to a funded startup.',
+  ],
   RRB: ['Indian Railways', 'train', 'lilac', 'RRB exams, station management and loco pilot roles.'],
   AFTER_12TH: [
     'More after Class 12',
@@ -116,15 +126,19 @@ function finishArrival(event) {
 document.addEventListener('animationend', finishArrival);
 document.addEventListener('animationcancel', finishArrival);
 
+// The print sheet has two rows of five illustrations in directory order.
+function portraitPosition(key) {
+  const index = keys.indexOf(key);
+  return (index % 5) * 25 + '% ' + Math.floor(index / 5) * 100 + '%';
+}
+
 function buildNavigation() {
   $('home-cards').innerHTML = keys
     .map((k) => {
-      const [label, , , desc] = content[k];
-      return `<a class="path-card ${content[k][2]}" href="?path=${k}" data-path="${k}">${glyph(k)}
-      <svg class="card-trail" viewBox="0 0 240 48" preserveAspectRatio="none" aria-hidden="true">
-        <path d="M2 25 C65 42 118 8 96 6 C65 3 101 76 237 12" />
-      </svg>
-      <div><h3>${esc(label)}</h3><p>${esc(desc)}</p></div>${icon('corner')}</a>`;
+      const [label, , tint, desc] = content[k];
+      return `<a class="path-card ${tint}" href="?path=${k}" data-path="${k}">
+        <span class="portrait" style="background-position:${portraitPosition(k)}" aria-hidden="true"></span>
+        <div><h3>${esc(label)}${icon('corner')}</h3><p>${esc(desc)}</p></div></a>`;
     })
     .join('');
   $('tab-bar').innerHTML = keys
@@ -134,6 +148,15 @@ function buildNavigation() {
     )
     .join('');
 }
+
+// Keep shortcuts usable as real links, including when opening them in a new tab.
+$('exam-links').addEventListener('click', (event) => {
+  const link = event.target.closest('a');
+  if (!link || event.ctrlKey || event.shiftKey || event.metaKey || event.altKey) return;
+  event.preventDefault();
+  const params = new URLSearchParams((link.hash || link.search).slice(1));
+  render({ path: params.get('path') }, 'push', params.get('node'));
+});
 
 function setSidebar(open) {
   const drawer = open && compact.matches;
@@ -169,7 +192,12 @@ function readLocation() {
     location.protocol === 'file:' && location.hash ? location.hash.slice(1) : location.search
   );
   render(
-    { path: p.get('path'), scope: p.get('scope'), route: Number(p.get('route')), view: p.get('view') },
+    {
+      path: p.get('path'),
+      scope: p.get('scope'),
+      route: Number(p.get('route')),
+      view: p.get('view'),
+    },
     null,
     p.get('node')
   );
@@ -187,8 +215,12 @@ function render(dest, how = 'push', target = null) {
   $('home-screen').hidden = !home;
   document.body.classList.toggle('exploring', !home);
   $(home ? 'home-search' : 'header-search').append(search);
-  input.placeholder = home ? 'Search exams, courses or careers' : 'Search pathways, exams or careers';
-  document.title = home ? 'After 12th · Explore career pathways' : content[key][0] + ' · After 12th';
+  input.placeholder = home
+    ? 'Search exams, courses or careers'
+    : 'Search pathways, exams or careers';
+  document.title = home
+    ? 'After 12th · Explore career pathways'
+    : content[key][0] + ' · After 12th';
   window.scrollTo({ top: 0, behavior: 'instant' });
   if (!home) {
     const options = scopes[key],
@@ -211,6 +243,7 @@ function render(dest, how = 'push', target = null) {
       route,
     };
     $('path-heading').textContent = content[key][0];
+    $('path-portrait').style.backgroundPosition = portraitPosition(key);
     for (const k of keys) {
       const link = $('tab-' + k);
       if (k === key) link.setAttribute('aria-current', 'page');
@@ -328,6 +361,16 @@ function present(body, origin) {
   if (!modal.open) returnTo = origin || document.activeElement;
   moveToast();
   modal.innerHTML = `<button class="icon-btn close-modal" aria-label="Close" id="modal-close-btn" data-action="close">${icon('x')}</button>${body}`;
+  // Place the sheet opposite the selected stop when the map has room for both.
+  modal.classList.toggle('detail', Boolean(selectedNode));
+  if (selectedNode && origin) {
+    const box = origin.getBoundingClientRect();
+    modal.classList.toggle(
+      'left',
+      origin.classList.contains('node-group') && box.left + box.width / 2 > innerWidth / 2
+    );
+    origin.classList.add('inspecting');
+  }
   if (!modal.open) modal.showModal();
   modal.scrollTop = 0;
   $('modal-close-btn').focus({ preventScroll: true });
@@ -336,6 +379,7 @@ function hideDialog(update = true) {
   const hasNode = selectedNode;
   selectedNode = null;
   moveToast();
+  returnTo?.classList.remove('inspecting');
   modal.close();
   if (update && hasNode) writeLocation('replace');
   if (update && returnTo?.isConnected) returnTo.focus({ preventScroll: true });
@@ -430,6 +474,18 @@ function normal(v) {
     .replace(/[.\s–_/-]+/g, ' ')
     .trim();
 }
+// Keep the results inside the visible window even when a phone keyboard opens.
+function fitResults() {
+  if (results.hidden) return;
+  const box = input.getBoundingClientRect();
+  const viewport = window.visualViewport;
+  const top = box.top - (viewport?.offsetTop || 0);
+  const below = (viewport?.height || innerHeight) - top - box.height;
+  const above = top > below && below < 265;
+  results.classList.toggle('above', above);
+  results.style.maxHeight = Math.max(90, Math.min(385, (above ? top : below) - 20)) + 'px';
+}
+(window.visualViewport || window).addEventListener('resize', fitResults);
 function runSearch() {
   const q = normal(input.value),
     words = q.split(' ');
@@ -469,8 +525,11 @@ function runSearch() {
     ${glyph(m.key)}<span><strong>${esc(m.label)}</strong><small>${esc(m.id ? content[m.key][0] : 'Explore pathway')}</small></span>${icon('arrow')}</button>`
       )
       .join('') || '<p class="empty">No matches. Try JEE, nursing or banking.</p>';
+  fitResults();
   results.scrollTop = 0;
-  $('result-status').textContent = matches.length ? matches.length + ' search results' : 'No matches';
+  $('result-status').textContent = matches.length
+    ? matches.length + ' search results'
+    : 'No matches';
 }
 function pick(i) {
   const match = matches[i];
@@ -505,7 +564,9 @@ input.addEventListener('keydown', (e) => {
         ? 0
         : matches.length - 1
       : (cursor + (e.key === 'ArrowDown' ? 1 : -1) + matches.length) % matches.length;
-  [...results.children].forEach((item, i) => item.setAttribute('aria-selected', String(i === cursor)));
+  [...results.children].forEach((item, i) =>
+    item.setAttribute('aria-selected', String(i === cursor))
+  );
   const active = results.children[cursor];
   input.setAttribute('aria-activedescendant', active.id);
   active.scrollIntoView({ block: 'nearest' });
@@ -635,6 +696,7 @@ $('shortcut').textContent = /Mac|iPhone|iPad/.test(navigator.platform) ? '⌘ K'
 buildNavigation();
 if (location.protocol === 'file:') {
   $('logo-wrap').href = location.href.split(/[?#]/)[0];
+  for (const a of document.querySelectorAll('#exam-links a')) a.href = '#' + a.search.slice(1);
   for (const a of document.querySelectorAll('a[data-path]')) a.href = '#path=' + a.dataset.path;
 }
 readLocation();
