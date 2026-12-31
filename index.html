@@ -12,22 +12,22 @@
     />
     <meta
       http-equiv="Content-Security-Policy"
-      content="default-src 'self'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com; img-src 'self' data:; connect-src 'self'; form-action 'self'; base-uri 'self'"
+      content="default-src 'self'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline'; font-src 'self' data:; img-src 'self' data:; connect-src 'self'; form-action 'self'; base-uri 'self'"
     />
-    <link rel="icon" href="logo.png" />
-    <link rel="stylesheet" href="style.css?v=22" />
+    <link rel="icon" href="mark.png" />
+    <link rel="stylesheet" href="style.css?v=30" />
   </head>
   <body>
     <header class="masthead">
       <div class="nav-wrap">
         <a class="brand" id="logo-wrap" href="./" aria-label="After 12th home">
-          <img src="logo.png" alt="" width="40" height="40" />
+          <img src="mark.png" alt="" width="40" height="40" />
           <span>After 12th</span>
         </a>
         <div id="header-search"></div>
         <div class="site-actions">
           <button class="nav-action" data-action="browse" data-home>
-            <i data-icon="route"></i>Pathways
+            Pathways <i data-icon="arrow"></i>
           </button>
           <button class="nav-action" data-action="help" data-home>
             <i data-icon="help"></i>How it works
@@ -53,53 +53,81 @@
       </div>
     </header>
     <main id="home-screen">
-      <section class="hero">
-        <div class="shell hero-inner">
+      <section class="hero" aria-labelledby="question">
+        <div class="hero-inner shell">
           <div class="hero-copy">
-            <h1>
-              What comes after<br /><span
-                >Class 12?<svg viewBox="0 0 300 18" preserveAspectRatio="none" aria-hidden="true">
-                  <path d="M2 15 Q134 -7 297 10 Q300 10 295 14 Q150 6 5 18Z" /></svg
+            <h1 id="question">
+              What’s
+              <span
+                >next?<svg aria-hidden="true" viewBox="0 0 420 78" preserveAspectRatio="none">
+                  <path
+                    class="swoop"
+                    pathLength="1"
+                    d="M8 63 Q134 14 362 19 Q389 20 379 23 Q193 32 120 70"
+                  />
+                  <path
+                    class="star"
+                    d="M382 0 Q384 29 416 31 Q382 35 382 70 Q381 35 348 31 Q380 29 382 0"
+                  /></svg
               ></span>
             </h1>
-            <p>Explore entrance exams, degrees and the careers they lead to.</p>
+            <p>Explore exams, courses and careers after Class 12 in India and abroad.</p>
             <div id="home-search"></div>
           </div>
-          <div class="campus" aria-hidden="true">
-            <img alt="" width="650" height="394" src="campus.svg" />
-            <svg class="flight" preserveAspectRatio="xMidYMax meet" viewBox="0 0 650 394" fill="none">
-              <g class="flight-trail">
-                <path
-                  d="M0 173C82 169 122 112 84 99S61 188 159 114L192 88"
-                  stroke="#e0ffab"
-                  stroke-dasharray="4 6"
-                  stroke-width="2.2"
-                  stroke-linecap="round"
-                />
-              </g>
-              <g class="paper-plane">
-                <path
-                  d="M152 65 237 44 197 109 186 82Z"
-                  fill="#baf449"
-                  stroke="#cbff71"
-                  stroke-width="2.5"
-                  stroke-linejoin="round"
-                />
-                <path d="m186 82-6 20 57-58Z" fill="#fcffde" />
-                <path d="m180 102 11-11-5-9Z" fill="#577729" />
-              </g>
+          <div class="collage" aria-hidden="true">
+            <img src="flight.webp" width="1448" height="1086" fetchpriority="high" alt="" />
+            <svg viewBox="0 0 1448 1086" fill="none">
+              <path
+                class="orbit"
+                pathLength="1"
+                d="M332 713 C-45 706 186 517 603 420 M704 695 C1198 599 1389 425 1076 430"
+              />
+              <path
+                class="spark"
+                d="M380 85 387 125 419 132 386 139 380 179 373 139 340 132 373 125Z"
+              />
+              <path
+                class="spark"
+                d="M1242 674 1247 710 1278 716 1247 723 1242 760 1236 723 1205 716 1236 710Z"
+              />
+              <path
+                class="spark"
+                d="M1209 306 1213 330 1236 334 1213 338 1209 362 1204 338 1182 334 1204 330Z"
+              />
             </svg>
           </div>
         </div>
       </section>
+      <nav id="exam-links" aria-label="Exam shortcuts">
+        <div>
+          <a href="?path=JEE&amp;node=jee_mains">JEE Mains</a>
+          <a href="?path=NEET&amp;node=neet_ug">NEET-UG</a>
+          <a href="?path=AFTER_12TH&amp;node=cuet_ug">CUET-UG</a>
+          <a href="?path=AFTER_12TH&amp;node=ca_foundation">CA Foundation</a>
+          <a href="?path=ABROAD&amp;node=ielts_exam">IELTS</a>
+          <a href="?path=AFTER_12TH&amp;node=nda_exam">NDA</a>
+          <a href="?path=RRB&amp;node=rrb_ntpc">RRB NTPC</a>
+          <a href="?path=GRAD_CAREERS&amp;node=cat_exam">CAT</a>
+        </div>
+      </nav>
       <section class="shell gallery" id="pathways" aria-labelledby="path-title">
         <div class="section-head">
           <h2 id="path-title">Explore pathways</h2>
           <div class="switch" role="group" aria-label="Pathway display">
-            <button data-gallery="grid" aria-label="Grid view" aria-pressed="true" title="Grid view">
+            <button
+              data-gallery="grid"
+              aria-label="Grid view"
+              aria-pressed="true"
+              title="Grid view"
+            >
               <i data-icon="grid"></i>
             </button>
-            <button data-gallery="list" aria-label="List view" aria-pressed="false" title="List view">
+            <button
+              data-gallery="list"
+              aria-label="List view"
+              aria-pressed="false"
+              title="List view"
+            >
               <i data-icon="list"></i>
             </button>
           </div>
@@ -129,6 +157,7 @@
           >
             <i data-icon="panel"></i>
           </button>
+          <span id="path-portrait" class="portrait" aria-hidden="true"></span>
           <h1 id="path-heading" tabindex="-1"></h1>
           <div class="switch" role="group" aria-label="Explore pathway as">
             <button data-view="map"><i data-icon="route"></i>Map</button>
@@ -181,8 +210,8 @@
           >For guidance only. Scores and salaries are estimates. Verify current requirements with
           official sources such as
           <a href="https://upsc.gov.in/" target="_blank" rel="noopener noreferrer">UPSC</a>,
-          <a href="https://jeemain.nta.nic.in/" target="_blank" rel="noopener noreferrer">NTA</a> and
-          <a href="https://icai.org/" target="_blank" rel="noopener noreferrer">ICAI</a>.</span
+          <a href="https://jeemain.nta.nic.in/" target="_blank" rel="noopener noreferrer">NTA</a>
+          and <a href="https://icai.org/" target="_blank" rel="noopener noreferrer">ICAI</a>.</span
         >
       </div>
     </footer>
@@ -210,9 +239,9 @@
     <div role="status" id="toast" hidden></div>
     <noscript>Enable JavaScript to explore these pathways.</noscript>
     <script src="examData.js?v=4"></script>
-    <script src="icons.js?v=22"></script>
-    <script src="layout.js?v=22"></script>
-    <script src="graph.js?v=22"></script>
-    <script src="app.js?v=22"></script>
+    <script src="icons.js?v=30"></script>
+    <script src="layout.js?v=30"></script>
+    <script src="graph.js?v=30"></script>
+    <script src="app.js?v=30"></script>
   </body>
 </html>
