@@ -3,6 +3,8 @@
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+    <meta name="color-scheme" content="dark" />
+    <meta name="theme-color" content="#080809" />
     <title>After 12th · Explore career pathways</title>
     <meta
       name="description"
@@ -13,13 +15,7 @@
       content="default-src 'self'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com; img-src 'self' data:; connect-src 'self'; form-action 'self'; base-uri 'self'"
     />
     <link rel="icon" href="logo.png" />
-    <script>
-      try {
-        document.documentElement.dataset.theme =
-          localStorage.getItem('theme') === 'dark' ? 'dark' : 'light';
-      } catch {}
-    </script>
-    <link rel="stylesheet" href="style.css?v=20" />
+    <link rel="stylesheet" href="style.css?v=21" />
   </head>
   <body>
     <header class="masthead">
@@ -53,13 +49,6 @@
           >
             <i data-icon="share"></i><span>Share route</span>
           </button>
-          <span class="divider"></span>
-          <button
-            class="icon-btn"
-            data-action="theme"
-            id="theme-toggle"
-            aria-label="Switch theme"
-          ></button>
         </div>
       </div>
     </header>
@@ -197,9 +186,9 @@
     <div role="status" id="toast" hidden></div>
     <noscript>Enable JavaScript to explore these pathways.</noscript>
     <script src="examData.js?v=4"></script>
-    <script src="icons.js?v=20"></script>
-    <script src="layout.js?v=20"></script>
-    <script src="graph.js?v=20"></script>
-    <script src="app.js?v=20"></script>
+    <script src="icons.js?v=21"></script>
+    <script src="layout.js?v=21"></script>
+    <script src="graph.js?v=21"></script>
+    <script src="app.js?v=21"></script>
   </body>
 </html>

@@ -203,7 +203,7 @@ function createMap(container, scope, showDetails, initialNode) {
           !vertical && parents.get(e.to).length === 1 && e.label && e.label.length < 20
             ? `<g transform="translate(${end.x - 77} ${end.y - 19})"><text text-anchor="middle">${esc(e.label)}</text></g>`
             : '';
-        return `<g class="track" transform="${vertical ? 'matrix(0 1 1 0 0 0)' : ''}"><path d="${shape}"/><path class="rail-arrow" d="M${end.x - 42} ${end.y - 4}l5 4-5 4"/>${label}</g>`;
+        return `<g class="track ${model.get(e.to).type}" transform="${vertical ? 'matrix(0 1 1 0 0 0)' : ''}"><path d="${shape}"/><path class="rail-arrow" d="M${end.x - 42} ${end.y - 4}l5 4-5 4"/>${label}</g>`;
       })
       .join('');
     segments.forEach((s, i) => paths.push({ ...s, g: ink.children[i] }));

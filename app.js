@@ -6,54 +6,49 @@ const esc = (value) =>
     (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]
   );
 const content = {
-  JEE: ['Engineering (JEE)', 'engineering', 'teal', 'JEE, IITs, NITs and career options after B.Tech.'],
+  JEE: ['Engineering (JEE)', 'engineering', 'sky', 'JEE, IITs, NITs and career options after B.Tech.'],
   NEET: [
     'Medical (NEET)',
     'medical',
-    'coral',
+    'rose',
     'Medical colleges, MBBS, nursing and public health careers.',
   ],
-  BUSINESS: [
-    'Entrepreneurship',
-    'launch',
-    'ochre',
-    'From your first business idea to a funded startup.',
-  ],
-  RRB: ['Indian Railways', 'train', 'blue', 'RRB exams, station management and loco pilot roles.'],
+  BUSINESS: ['Entrepreneurship', 'launch', 'gold', 'From your first business idea to a funded startup.'],
+  RRB: ['Indian Railways', 'train', 'lilac', 'RRB exams, station management and loco pilot roles.'],
   AFTER_12TH: [
     'More after Class 12',
     'compass',
-    'violet',
+    'mint',
     'University admissions, CA, hotel management and defence.',
   ],
   ABROAD: [
     'Study & work abroad',
     'globe',
-    'emerald',
+    'peach',
     'Language tests, international degrees and careers abroad.',
   ],
   GRAD_CAREERS: [
     'After graduation',
     'cap',
-    'ochre',
+    'orchid',
     'Civil services, SSC, banking, finance and MBA routes.',
   ],
   GOVT_TECH: [
     'Government tech jobs',
     'college',
-    'blue',
+    'aqua',
     'Technical roles in engineering, science and defence.',
   ],
   STATE_CLERICAL: [
     'State clerical jobs',
     'office',
-    'emerald',
+    'pear',
     'Clerical exams and administrative posts by state.',
   ],
   STATE_MED: [
     'State medical jobs',
     'health',
-    'coral',
+    'salmon',
     'Medical and nursing officer recruitment by state.',
   ],
 };
@@ -81,13 +76,13 @@ function buildNavigation() {
   $('home-cards').innerHTML = keys
     .map((k) => {
       const [label, , , desc] = content[k];
-      return `<a class="path-card" href="?path=${k}" data-path="${k}">${glyph(k)}
+      return `<a class="path-card ${content[k][2]}" href="?path=${k}" data-path="${k}">${glyph(k)}
       <div><h3>${esc(label)}</h3><p>${esc(desc)}</p></div>${icon('corner')}</a>`;
     })
     .join('');
   $('tab-bar').innerHTML = keys
     .map(
-      (k) => `<a class="tab-btn" id="tab-${k}" href="?path=${k}" data-path="${k}">
+      (k) => `<a class="tab-btn ${content[k][2]}" id="tab-${k}" href="?path=${k}" data-path="${k}">
     ${icon(content[k][1])}<span>${esc(content[k][0])}</span></a>`
     )
     .join('');
@@ -101,13 +96,6 @@ function setSidebar(open) {
   document.querySelector('.workspace').inert = drawer;
   document.querySelector('.side-open').setAttribute('aria-expanded', String(open));
   if (state.path && !compact.matches) navHidden = !open;
-}
-function updateTheme(theme) {
-  document.documentElement.dataset.theme = theme;
-  const btn = $('theme-toggle');
-  btn.innerHTML = icon(theme === 'dark' ? 'sun' : 'moon');
-  btn.title = theme === 'dark' ? 'Switch to light mode' : 'Switch to dark mode';
-  btn.setAttribute('aria-label', btn.title);
 }
 function writeLocation(how) {
   const url = new URL(location.href);
@@ -540,14 +528,6 @@ document.addEventListener('click', (e) => {
     writeLocation('replace');
   }
   switch (action) {
-    case 'theme': {
-      const theme = document.documentElement.dataset.theme === 'dark' ? 'light' : 'dark';
-      updateTheme(theme);
-      try {
-        localStorage.setItem('theme', theme);
-      } catch {}
-      break;
-    }
     case 'browse':
       $('pathways').scrollIntoView({
         behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'instant' : 'smooth',
@@ -602,7 +582,6 @@ mobile.addEventListener('change', () => {
   if (state.path && !state.view) drawView(selectedNode);
 });
 $('shortcut').textContent = /Mac|iPhone|iPad/.test(navigator.platform) ? '⌘ K' : 'Ctrl K';
-updateTheme(document.documentElement.dataset.theme);
 buildNavigation();
 if (location.protocol === 'file:') {
   $('logo-wrap').href = location.href.split(/[?#]/)[0];
