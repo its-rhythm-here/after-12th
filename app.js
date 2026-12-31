@@ -1,561 +1,640 @@
-// ── App Entry ──────────────────────────────────────────────────────────────────
-
-// Escapes a string so it is safe to embed inside HTML attributes or text
-function escapeHtml(str) {
-  if (typeof str !== "string") return "";
-  return str
-    .replace(/&/g, "&amp;")
-    .replace(/</g, "&lt;")
-    .replace(/>/g, "&gt;")
-    .replace(/"/g, "&quot;")
-    .replace(/'/g, "&#x27;")
-    .replace(/`/g, "&#x60;")
-    .replace(/\//g, "&#x2F;");
-}
-
-function safeUrl(url) {
-  if (typeof url !== "string") return "#";
-  const trimmed = url.trim();
-  if (trimmed.toLowerCase().startsWith("javascript:") || trimmed.toLowerCase().startsWith("data:") || trimmed.toLowerCase().startsWith("vbscript:")) {
-    return "#";
-  }
-  return trimmed;
-}
-
-let activeExam = "JEE";
-let activeGraph = null;
-
-// Card descriptions for each career path
-const PATH_DESCRIPTIONS = {
-  JEE:         "Engineering entrance to IITs, NITs, and IIITs. Leads to B.Tech, PSU jobs, M.Tech, and software careers.",
-  NEET:        "Medical entrance for MBBS, BDS, AYUSH. Leads to government hospitals, private practice, and research.",
-  BUSINESS:    "No exam required. Start a business, bootstrap a startup, or build a social enterprise from scratch.",
-  RRB:         "Indian Railways recruitment — loco pilots, technicians, NTPC clerks, and group D posts.",
-  GRAD_CAREERS:"Post-graduation paths: UPSC, MBA (CAT/XAT), banking exams, and state civil services.",
-  AFTER_12TH:  "Non-tech routes after 12th: Law (CLAT), Design (NID), Commerce, Mass Media, and more.",
-  ABROAD:      "SAT/GRE/GMAT and IELTS/TOEFL. Pathways to foreign universities, global MBA, and permanent residency (PR).",
-  GOVT_TECH:   "IES (UPSC), ISRO/BARC scientists, and SSC Junior Engineers. Elite gazetted technical officers and core engineering roles.",
-  STATE_CLERICAL: "State-level clerical and administrative exams (CPCT, GSSSB, HSSC, KPSC, etc.). Highly secure state government jobs.",
-  GOVT_MED:    "Government healthcare recruitment: UPSC CMS for Medical Officers and AIIMS NORCET for Nursing Officers.",
+// After 12th · local, data-driven route explorer.
+const $ = (id) => document.getElementById(id);
+const esc = (value) =>
+  String(value ?? '').replace(
+    /[&<>"']/g,
+    (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]
+  );
+const content = {
+  JEE: ['Engineering (JEE)', 'engineering', 'sky', 'JEE, IITs, NITs and career options after B.Tech.'],
+  NEET: [
+    'Medical (NEET)',
+    'medical',
+    'rose',
+    'Medical colleges, MBBS, nursing and public health careers.',
+  ],
+  BUSINESS: ['Entrepreneurship', 'launch', 'gold', 'From your first business idea to a funded startup.'],
+  RRB: ['Indian Railways', 'train', 'lilac', 'RRB exams, station management and loco pilot roles.'],
+  AFTER_12TH: [
+    'More after Class 12',
+    'compass',
+    'mint',
+    'University admissions, CA, hotel management and defence.',
+  ],
+  ABROAD: [
+    'Study & work abroad',
+    'globe',
+    'peach',
+    'Language tests, international degrees and careers abroad.',
+  ],
+  GRAD_CAREERS: [
+    'After graduation',
+    'cap',
+    'orchid',
+    'Civil services, SSC, banking, finance and MBA routes.',
+  ],
+  GOVT_TECH: [
+    'Government tech jobs',
+    'college',
+    'aqua',
+    'Technical roles in engineering, science and defence.',
+  ],
+  STATE_CLERICAL: [
+    'State clerical jobs',
+    'office',
+    'pear',
+    'Clerical exams and administrative posts by state.',
+  ],
+  STATE_MED: [
+    'State medical jobs',
+    'health',
+    'salmon',
+    'Medical and nursing officer recruitment by state.',
+  ],
 };
+const keys = Object.keys(content);
+const scopes = Object.fromEntries(keys.map((k) => [k, scopesFor(k)]));
+const mobile = matchMedia('(max-width: 760px)'),
+  compact = matchMedia('(max-width: 1000px)');
+const input = $('search-input'),
+  results = $('search-results'),
+  search = $('search-wrap'),
+  modal = $('modal');
+let state = {},
+  graph,
+  returnTo = null,
+  activeScope,
+  activeRoutes,
+  selectedNode,
+  toastTimer,
+  navHidden = false;
+const currentExam = () => EXAM_DATA[state.path];
+const byId = (id) => currentExam()?.nodes.find((n) => n.id === id);
+const glyph = (k) => `<span class="emblem ${content[k][2]}">${icon(content[k][1])}</span>`;
 
-function init() {
-  setupTheme();
-  setupSidebarToggle();
-  setupShareButton();
-  setupModal();
-  setupSearch();
-
-  // Listen for browser back/forward buttons
-  window.addEventListener("popstate", (e) => {
-    if (e.state && e.state.screen === "app" && e.state.path) {
-      enterApp(e.state.path, true);
-    } else {
-      exitApp(true);
-    }
-  });
-
-  // Check initial URL parameters
-  const params = new URLSearchParams(window.location.search);
-  const path = params.get("path");
-  if (path && EXAM_DATA[path]) {
-    history.replaceState({ screen: "app", path: path }, "", "?path=" + path);
-    enterApp(path, true);
-  } else {
-    history.replaceState({ screen: "home" }, "", window.location.pathname);
-    renderHomeScreen();
-    setupMouseGlow();
-  }
+// Reveal rows at the viewport edge. Already visited cards stay still on return.
+const reduceMotion = matchMedia('(prefers-reduced-motion: reduce)');
+const visitedRows = new WeakSet();
+function revealRow(target, order) {
+  visitedRows.add(target);
+  if (reduceMotion.matches || target.matches(':focus-within')) return;
+  target.style.setProperty('--delay', Math.min(order, 4) * 45 + 'ms');
+  target.classList.add('arriving');
 }
-
-function renderHomeScreen() {
-  const homeScreen = document.getElementById("home-screen");
-  const cardsEl = document.getElementById("home-cards");
-  if (!cardsEl) return;
-
-  cardsEl.innerHTML = "";
-  Object.keys(EXAM_DATA).forEach((key, i) => {
-    const exam = EXAM_DATA[key];
-    const desc = PATH_DESCRIPTIONS[key] || "Explore the full career roadmap for this path.";
-    const nodeCount = exam.nodes ? exam.nodes.length : 0;
-    const color = exam.color || "#4F6EF7";
-
-    const card = document.createElement("div");
-    card.className = "path-card";
-    card.style.cssText = `--card-color: ${color}; --card-glow: ${color}22; animation-delay: ${i * 60}ms;`;
-    card.innerHTML = `
-      <span class="card-icon">${exam.icon}</span>
-      <div class="card-node-count">${nodeCount} nodes</div>
-      <div class="card-title">${exam.label}</div>
-      <div class="card-desc">${escapeHtml(desc)}</div>
-      <span class="card-cta">Explore path →</span>
-    `;
-    card.addEventListener("click", () => enterApp(key));
-    cardsEl.appendChild(card);
-  });
-}
-
-function enterApp(examKey, isHistoryEvent = false) {
-  const homeScreen = document.getElementById("home-screen");
-  const app = document.getElementById("app");
-
-  if (!isHistoryEvent) {
-    history.pushState({ screen: "app", path: examKey }, "", "?path=" + examKey);
-  }
-
-  // Animate home out
-  homeScreen.classList.add("exit");
-
-  setTimeout(() => {
-    homeScreen.style.display = "none";
-    app.style.display = "flex";
-    app.classList.add("app-visible");
-
-    // Boot app view
-    renderTabs();
-    switchExam(examKey);
-
-    // Sync theme toggle inside app
-    const appToggle = document.getElementById("theme-toggle");
-    const currentTheme = document.documentElement.getAttribute("data-theme");
-    if (appToggle) appToggle.textContent = currentTheme === "light" ? "🌙" : "☀️";
-    setupTheme();
-  }, 480);
-}
-
-function exitApp(isHistoryEvent = false) {
-  const homeScreen = document.getElementById("home-screen");
-  const app = document.getElementById("app");
-
-  if (!isHistoryEvent) {
-    history.pushState({ screen: "home" }, "", window.location.pathname);
-  }
-
-  // Hide app immediately, fade in home
-  app.style.display = "none";
-  app.classList.remove("app-visible");
-  homeScreen.style.display = "flex";
-  homeScreen.classList.remove("exit");
-  renderHomeScreen();
-}
-
-function setupShareButton() {
-  const shareBtn = document.getElementById("share-btn");
-  const shareText = document.getElementById("share-text");
-  if (!shareBtn || !shareText) return;
-  
-  shareBtn.addEventListener("click", () => {
-    navigator.clipboard.writeText(window.location.href).then(() => {
-      shareBtn.classList.add("copied");
-      shareText.textContent = "Copied!";
-      setTimeout(() => {
-        shareBtn.classList.remove("copied");
-        shareText.textContent = "Share Website";
-      }, 2000);
-    });
-  });
-}
-
-function setupSidebarToggle() {
-  const sidebar = document.getElementById("sidebar");
-  const logoWrap = document.getElementById("logo-wrap");
-  const toggleText = document.getElementById("sidebar-toggle-text");
-  
-  if (!sidebar || !logoWrap || !toggleText) return;
-
-  // Ensure toggle logic binds to logo clicks
-  logoWrap.addEventListener("click", () => {
-    exitApp();
-  });
-
-  // Sidebar toggle logic (prevent bubbling to logoWrap)
-  toggleText.addEventListener("click", (e) => {
-    e.stopPropagation();
-    sidebar.classList.toggle("sidebar-hidden");
-    const isHidden = sidebar.classList.contains("sidebar-hidden");
-    toggleText.textContent = isHidden ? "Show Sidebar" : "Hide Sidebar";
-  });
-
-  // On mobile, default to hidden
-  if (window.innerWidth <= 768) {
-    sidebar.classList.add("sidebar-hidden");
-    toggleText.textContent = "Show Sidebar";
-  }
-}
-
-function setupTheme() {
-  // Bind ALL theme toggles (home + app)
-  const allToggles = document.querySelectorAll(".theme-toggle");
-
-  const savedTheme = localStorage.getItem("theme");
-  const currentTheme = savedTheme || document.documentElement.getAttribute("data-theme") || "dark";
-  document.documentElement.setAttribute("data-theme", currentTheme);
-  allToggles.forEach(btn => btn.textContent = currentTheme === "light" ? "🌙" : "☀️");
-  
-  allToggles.forEach(btn => {
-    // Remove old listeners by cloning
-    const fresh = btn.cloneNode(true);
-    btn.parentNode.replaceChild(fresh, btn);
-    fresh.addEventListener("click", () => {
-      const current = document.documentElement.getAttribute("data-theme") === "light" ? "light" : "dark";
-      const next = current === "light" ? "dark" : "light";
-      document.documentElement.setAttribute("data-theme", next);
-      localStorage.setItem("theme", next);
-      document.querySelectorAll(".theme-toggle").forEach(b => b.textContent = next === "light" ? "🌙" : "☀️");
-      if (typeof activeExam !== "undefined" && activeExam) switchExam(activeExam);
-    });
-  });
-}
-
-function setupMouseGlow() {
-  const glow = document.getElementById("mouse-glow");
-  if (!glow) return;
-  document.addEventListener("mousemove", (e) => {
-    glow.style.transform = `translate3d(${e.clientX}px, ${e.clientY}px, 0)`;
-  }, { passive: true });
-}
-
-// ── Tabs ───────────────────────────────────────────────────────────────────────
-
-function renderTabs() {
-  const tabBar = document.getElementById("tab-bar");
-  tabBar.innerHTML = "";
-  Object.keys(EXAM_DATA).forEach(key => {
-    const exam = EXAM_DATA[key];
-    const btn = document.createElement("button");
-    btn.className = "tab-btn";
-    btn.id = `tab-${key}`;
-    btn.innerHTML = `<span class="tab-icon">${exam.icon}</span><span class="tab-label">${exam.label}</span>`;
-    btn.style.setProperty("--accent", exam.color);
-    btn.addEventListener("click", () => switchExam(key));
-    tabBar.appendChild(btn);
-  });
-}
-
-function switchExam(key) {
-  activeExam = key;
-  // Update tabs
-  document.querySelectorAll(".tab-btn").forEach(b => b.classList.remove("active"));
-  const activeTab = document.getElementById(`tab-${key}`);
-  if (activeTab) activeTab.classList.add("active");
-
-  // Update header
-  const exam = EXAM_DATA[key];
-  const header = document.getElementById("graph-header");
-  header.innerHTML = `
-    <span class="graph-icon">${exam.icon}</span>
-    <span class="graph-title">${exam.label}</span>
-    <span class="graph-subtitle">Hover nodes for quick stats · Click for full details</span>
-  `;
-  header.style.setProperty("--accent", exam.color);
-
-  // Render graph
-  const container = document.getElementById("graph-container");
-  container.style.opacity = "0";
-  container.style.transform = "translateY(12px)";
-  setTimeout(() => {
-    renderGraph(key, container, openModal);
-    container.style.transition = "opacity 0.35s ease, transform 0.35s ease";
-    container.style.opacity = "1";
-    container.style.transform = "translateY(0)";
-  }, 80);
-
-  // Update legend
-  updateLegend(key);
-}
-
-// ── Legend ─────────────────────────────────────────────────────────────────────
-
-function updateLegend(key) {
-  const exam = EXAM_DATA[key];
-  const legendEl = document.getElementById("graph-legend");
-  const types = [...new Set(exam.nodes.map(n => n.type))];
-  const typeLabels = {
-    entry: "Entry Point",
-    exam: "Entrance Exam",
-    college: "College / Institution",
-    milestone: "Milestone / Training",
-    branch: "Further Studies",
-    outcome: "Career Outcome"
-  };
-  const typeColors = {
-    entry: "#64748b",
-    exam: "#818cf8",
-    college: "#ec4899",
-    milestone: "#f59e0b",
-    branch: "#a78bfa",
-    outcome: "#10b981"
-  };
-  legendEl.innerHTML = types.map(t => `
-    <span class="legend-item">
-      <span class="legend-dot" style="background:${typeColors[t] || '#888'}"></span>
-      <span>${typeLabels[t] || t}</span>
-    </span>
-  `).join("");
-}
-
-// ── Modal ──────────────────────────────────────────────────────────────────────
-
-let modalOpen = false;
-
-function openModal(node, exam) {
-  const modal = document.getElementById("modal");
-  const overlay = document.getElementById("modal-overlay");
-  const d = node.details;
-
-  const dc = getDiffColor(node.difficulty);
-  const sc = getSecColor(node.security);
-  const typeColors = {
-    entry: "#64748b", exam: "#818cf8", college: "#ec4899",
-    milestone: "#f59e0b", branch: "#a78bfa", outcome: "#10b981"
-  };
-  const typeNames = {
-    entry: "Entry Point", exam: "Entrance Exam", college: "Institution",
-    milestone: "Milestone", branch: "Further Studies", outcome: "Career Outcome"
-  };
-
-  modal.innerHTML = `
-    <div class="modal-header" style="border-color:${escapeHtml(exam.color)}20">
-      <div class="modal-icon" style="background:${escapeHtml(exam.color)}18;color:${escapeHtml(exam.color)}">${escapeHtml(exam.icon)}</div>
-      <div class="modal-titles">
-        <div class="modal-type-badge" style="background:${typeColors[node.type]}20;color:${typeColors[node.type]}">${escapeHtml(typeNames[node.type] || node.type)}</div>
-        <h2 class="modal-title">${escapeHtml(d.title || node.label)}</h2>
-      </div>
-      <button class="modal-close" id="modal-close-btn">✕</button>
-    </div>
-
-    <div class="modal-body">
-      <p class="modal-desc">${escapeHtml(d.description || "")}</p>
-
-      <div class="modal-scores">
-        <div class="score-card" style="border-color:${dc}40">
-          <div class="score-label">Difficulty</div>
-          <div class="score-bar-bg">
-            <div class="score-bar-fill" style="width:${node.difficulty * 10}%;background:${dc}"></div>
-          </div>
-          <div class="score-num" style="color:${dc}">${escapeHtml(diffLabel(node.difficulty))} · ${node.difficulty}/10</div>
-        </div>
-        <div class="score-card" style="border-color:${sc}40">
-          <div class="score-label">Career Security</div>
-          <div class="score-bar-bg">
-            <div class="score-bar-fill" style="width:${node.security * 10}%;background:${sc}"></div>
-          </div>
-          <div class="score-num" style="color:${sc}">${escapeHtml(secLabel(node.security))} · ${node.security}/10</div>
-        </div>
-      </div>
-
-      ${d.duration ? `<div class="modal-meta-row"><span class="meta-icon">⏱</span><strong>Duration:</strong> ${escapeHtml(d.duration)}</div>` : ""}
-      ${d.avgSalary ? `<div class="modal-meta-row salary-row"><span class="meta-icon">💰</span><strong>Average Salary:</strong> <span class="salary-val">${escapeHtml(d.avgSalary)}</span></div>` : ""}
-      ${d.hiringRate ? `<div class="modal-meta-row"><span class="meta-icon">📈</span><strong>Hiring Rate:</strong> ${escapeHtml(d.hiringRate)}</div>` : ""}
-
-      ${d.requirements && d.requirements.length > 0 ? `
-        <div class="modal-section">
-          <h4 class="modal-section-title">Requirements</h4>
-          <ul class="modal-list">
-            ${d.requirements.map(r => `<li>${escapeHtml(r)}</li>`).join("")}
-          </ul>
-        </div>
-      ` : ""}
-
-      ${d.stats ? `
-        <div class="modal-section">
-          <h4 class="modal-section-title">Key Statistics</h4>
-          <div class="stats-grid">
-            ${Object.entries(d.stats).map(([k, v]) => `
-              <div class="stat-card">
-                <div class="stat-val">${escapeHtml(v)}</div>
-                <div class="stat-key">${escapeHtml(k.replace(/([A-Z])/g, ' $1').replace(/^./, s => s.toUpperCase()))}</div>
-              </div>
-            `).join("")}
-          </div>
-        </div>
-      ` : ""}
-
-      ${d.links && d.links.length > 0 ? `
-        <div class="modal-links">
-          ${d.links.map(l => `<a href="${escapeHtml(safeUrl(l.url))}" target="_blank" rel="noopener noreferrer" class="modal-link">🔗 ${escapeHtml(l.label || "Official Website")}</a>`).join("")}
-        </div>
-      ` : ""}
-
-      ${(node.id === 'govt_med_officer' || node.id === 'govt_nursing_officer') ? `
-        <div class="modal-links" style="margin-top: 15px;">
-          <button id="view-state-med-btn" class="modal-link" style="background: var(--c-primary); color: white; border: none; cursor: pointer; text-align: center; width: 100%; justify-content: center; font-weight: 600;">
-            🗺️ View State-Wise Pathways
-          </button>
-        </div>
-      ` : ""}
-    </div>
-  `;
-
-  document.getElementById("modal-close-btn").addEventListener("click", closeModal);
-  
-  const stateBtn = document.getElementById("view-state-med-btn");
-  if (stateBtn) {
-    stateBtn.addEventListener("click", () => {
-      closeModal();
-      enterApp("STATE_MED");
-    });
-  }
-  overlay.style.display = "block";
-  modal.style.display = "flex";
-  setTimeout(() => {
-    overlay.classList.add("visible");
-    modal.classList.add("visible");
-  }, 10);
-  modalOpen = true;
-}
-
-function closeModal() {
-  const modal = document.getElementById("modal");
-  const overlay = document.getElementById("modal-overlay");
-  modal.classList.remove("visible");
-  overlay.classList.remove("visible");
-  setTimeout(() => {
-    modal.style.display = "none";
-    overlay.style.display = "none";
-    modalOpen = false;
-  }, 280);
-}
-
-function setupModal() {
-  const overlay = document.getElementById("modal-overlay");
-  overlay.addEventListener("click", closeModal);
-  document.addEventListener("keydown", (e) => {
-    if (e.key === "Escape" && modalOpen) closeModal();
-  });
-}
-
-// ── Search ─────────────────────────────────────────────────────────────────────
-
-function setupSearch() {
-  const wrappers = document.querySelectorAll(".search-wrap");
-
-  wrappers.forEach(wrap => {
-    const input = wrap.querySelector("input");
-    const results = wrap.querySelector(".search-results");
-    if (!input || !results) return;
-
-    let debounceTimer;
-
-    input.addEventListener("input", () => {
-      clearTimeout(debounceTimer);
-      debounceTimer = setTimeout(() => {
-        const q = input.value.trim().toLowerCase();
-        if (q.length < 2) { results.style.display = "none"; return; }
-
-        const matches = [];
-        const exactAliases = {
-          "ca": "ca_found",
-          "pcm": "12th_pcm",
-          "pcb": "12th_pcb"
-        };
-
-        Object.keys(EXAM_DATA).forEach(examKey => {
-          const exam = EXAM_DATA[examKey];
-          if (!exam.nodes) return;
-          exam.nodes.forEach(node => {
-            let score = 0;
-            const labelL = node.label.toLowerCase();
-            const titleL = (node.details.title || "").toLowerCase();
-            const descL = (node.details.description || "").toLowerCase();
-            
-            if (exactAliases[q] === node.id) score += 1000;
-            
-            if (labelL === q || titleL === q) score += 100;
-            else if (labelL.startsWith(q) || titleL.startsWith(q)) score += 50;
-            else if (labelL.includes(q)) score += 20;
-            else if (titleL.includes(q)) score += 10;
-            else if (descL.includes(q)) score += 1;
-            
-            if (score > 0) {
-              matches.push({ node, exam, score });
-            }
-          });
-        });
-        
-        matches.sort((a, b) => b.score - a.score);
-
-        if (matches.length === 0) {
-          results.innerHTML = `<div class="sr-empty">No results for "${escapeHtml(q)}"</div>`;
-          results.style.display = "block";
-          return;
-        }
-
-        results.innerHTML = matches.slice(0, 8).map(({ node, exam }) => `
-          <div class="sr-item" data-exam="${escapeHtml(exam.id)}" data-node="${escapeHtml(node.id)}">
-            <span class="sr-icon">${escapeHtml(exam.icon)}</span>
-            <div class="sr-text">
-              <div class="sr-name">${escapeHtml(node.label)}</div>
-              <div class="sr-exam" style="color:${escapeHtml(exam.color)}">${escapeHtml(exam.label)}</div>
-            </div>
-          </div>
-        `).join("");
-
-        results.querySelectorAll(".sr-item").forEach(el => {
-          el.addEventListener("click", () => {
-            const examKey = el.dataset.exam;
-            const nodeId = el.dataset.node;
-            
-            const homeScreen = document.getElementById("home-screen");
-            const isHome = homeScreen && homeScreen.style.display !== "none";
-            
-            if (isHome) {
-              enterApp(examKey);
-            } else {
-              switchExam(examKey);
-            }
-
-            const waitTime = isHome ? 600 : 250;
-
-            setTimeout(() => {
-              if (window.focusNode) window.focusNode(nodeId);
-              
-              const nodeEl = document.querySelector(`.node-group[data-id="${nodeId}"]`);
-              if (nodeEl) {
-                nodeEl.classList.add("flash-active");
-                setTimeout(() => nodeEl.classList.remove("flash-active"), 1000);
-              }
-              
-              setTimeout(() => {
-                const exam = EXAM_DATA[examKey];
-                const node = exam.nodes.find(n => n.id === nodeId);
-                if (node) openModal(node, exam);
-              }, 600);
-            }, waitTime);
-            
-            results.style.display = "none";
-            input.value = "";
-          });
-        });
-
-        results.style.display = "block";
-      }, 150);
-    });
-  });
-
-  document.addEventListener("click", (e) => {
-    if (!e.target.closest(".search-wrap")) {
-      document.querySelectorAll(".search-results").forEach(res => res.style.display = "none");
-    }
-  });
-
-  // ⌘K / Ctrl+K focuses the relevant search bar
-  document.addEventListener("keydown", (e) => {
-    if ((e.metaKey || e.ctrlKey) && e.key === "k") {
-      e.preventDefault();
-      const homeScreen = document.getElementById("home-screen");
-      const isHome = homeScreen && homeScreen.style.display !== "none";
-      const targetInput = document.getElementById(isHome ? "home-search-input" : "search-input");
-      if (targetInput) {
-        targetInput.focus();
-        if (!isHome) targetInput.scrollIntoView({ behavior: "smooth", block: "center" });
+const arrivals =
+  'IntersectionObserver' in window &&
+  new IntersectionObserver(
+    (entries, observer) => {
+      let order = 0;
+      for (const { target, isIntersecting } of entries) {
+        if (!isIntersecting || !target.isConnected || visitedRows.has(target)) continue;
+        observer.unobserve(target);
+        revealRow(target, order++);
       }
-    }
+    },
+    { rootMargin: '0px 0px 12px' }
+  );
+
+function observeRows(list) {
+  if (!arrivals) return;
+  arrivals.disconnect();
+  if (!list || reduceMotion.matches) return;
+  // Start the first row before the initial paint to avoid a flash of visible text.
+  const fresh = Array.from(list.children).filter((el) => !visitedRows.has(el));
+  const visible = fresh.filter((el) => {
+    const box = el.getBoundingClientRect();
+    return box.top < innerHeight + 12 && box.bottom >= 0;
   });
+  visible.forEach(revealRow);
+  for (const row of fresh) if (!visitedRows.has(row)) arrivals.observe(row);
+}
+function finishArrival(event) {
+  if (event.animationName !== 'row-in' || event.pseudoElement) return;
+  event.target.classList.remove('arriving');
+  event.target.style.removeProperty('--delay');
+}
+document.addEventListener('animationend', finishArrival);
+document.addEventListener('animationcancel', finishArrival);
+
+function buildNavigation() {
+  $('home-cards').innerHTML = keys
+    .map((k) => {
+      const [label, , , desc] = content[k];
+      return `<a class="path-card ${content[k][2]}" href="?path=${k}" data-path="${k}">${glyph(k)}
+      <svg class="card-trail" viewBox="0 0 240 48" preserveAspectRatio="none" aria-hidden="true">
+        <path d="M2 25 C65 42 118 8 96 6 C65 3 101 76 237 12" />
+      </svg>
+      <div><h3>${esc(label)}</h3><p>${esc(desc)}</p></div>${icon('corner')}</a>`;
+    })
+    .join('');
+  $('tab-bar').innerHTML = keys
+    .map(
+      (k) => `<a class="tab-btn ${content[k][2]}" id="tab-${k}" href="?path=${k}" data-path="${k}">
+    ${icon(content[k][1])}<span>${esc(content[k][0])}</span></a>`
+    )
+    .join('');
 }
 
-if (document.readyState === "loading") {
-  document.addEventListener("DOMContentLoaded", init);
-} else {
-  init();
+function setSidebar(open) {
+  const drawer = open && compact.matches;
+  $('app').classList.toggle('open', open);
+  document.querySelector('.scrim').hidden = !drawer;
+  $('sidebar').inert = !open;
+  document.querySelector('.workspace').inert = drawer;
+  document.querySelector('.side-open').setAttribute('aria-expanded', String(open));
+  if (state.path && !compact.matches) navHidden = !open;
 }
+function writeLocation(how) {
+  const url = new URL(location.href);
+  url.search = '';
+  url.hash = '';
+  if (state.path) {
+    url.searchParams.set('path', state.path);
+    if (state.scope !== scopes[state.path][0].id) url.searchParams.set('scope', state.scope);
+    if (state.view) url.searchParams.set('view', state.view);
+    if (state.route) url.searchParams.set('route', state.route);
+    if (selectedNode) url.searchParams.set('node', selectedNode);
+  }
+  // On disk, keep the local file path and query unchanged for browsers
+  // that only permit fragment changes for file URLs.
+  if (url.protocol === 'file:') {
+    const route = url.search.slice(1);
+    url.search = location.search;
+    url.hash = route || (location.search ? 'home' : '');
+  }
+  history[how + 'State'](null, '', url);
+}
+function readLocation() {
+  const p = new URLSearchParams(
+    location.protocol === 'file:' && location.hash ? location.hash.slice(1) : location.search
+  );
+  render(
+    { path: p.get('path'), scope: p.get('scope'), route: Number(p.get('route')), view: p.get('view') },
+    null,
+    p.get('node')
+  );
+}
+function render(dest, how = 'push', target = null) {
+  if (modal.open) hideDialog(false);
+  closeSearch();
+  graph?.destroy();
+  graph = null;
+  const key = keys.includes(dest.path) ? dest.path : null;
+  state = { path: key };
+  const home = !key;
+  if (home) setSidebar(false);
+  $('app').hidden = home;
+  $('home-screen').hidden = !home;
+  document.body.classList.toggle('exploring', !home);
+  $(home ? 'home-search' : 'header-search').append(search);
+  input.placeholder = home ? 'Search exams, courses or careers' : 'Search pathways, exams or careers';
+  document.title = home ? 'After 12th · Explore career pathways' : content[key][0] + ' · After 12th';
+  window.scrollTo({ top: 0, behavior: 'instant' });
+  if (!home) {
+    const options = scopes[key],
+      hasNode = (s) => s.nodes.some((n) => n.id === target);
+    activeScope = options.find((s) => s.id === dest.scope) || options[0];
+    if (target && !hasNode(activeScope)) activeScope = options.find(hasNode) || activeScope;
+    activeRoutes = routesFor(activeScope);
+    const requested = Number.isInteger(dest.route) && activeRoutes[dest.route] ? dest.route : 0;
+    const route =
+      target && !activeRoutes[requested].includes(target)
+        ? Math.max(
+            0,
+            activeRoutes.findIndex((p) => p.includes(target))
+          )
+        : requested;
+    state = {
+      path: key,
+      scope: activeScope.id,
+      view: ['steps', 'map'].includes(dest.view) ? dest.view : null,
+      route,
+    };
+    $('path-heading').textContent = content[key][0];
+    for (const k of keys) {
+      const link = $('tab-' + k);
+      if (k === key) link.setAttribute('aria-current', 'page');
+      else link.removeAttribute('aria-current');
+    }
+    setSidebar(!compact.matches && !navHidden);
+    drawView(target);
+    if (how === 'push') $('path-heading').focus({ preventScroll: true });
+  }
+  if (home) observeRows($('home-cards'));
+  if (how) writeLocation(how);
+  if (target && key && byId(target)) showDetails(target, locate(target), Boolean(how));
+}
+function locate(id) {
+  return graph
+    ? graph.locate(id)
+    : Array.from($('steps-view').querySelectorAll('[data-id]')).find((el) => el.dataset.id === id);
+}
+const view = () => state.view || (mobile.matches ? 'steps' : 'map');
+function chooseScope(id) {
+  render({ ...state, scope: id, route: 0 });
+}
+function scopeControls() {
+  const choices = scopes[state.path],
+    bar = $('focus-bar'),
+    regional = state.path.startsWith('STATE_');
+  let markup = '';
+  if (regional || choices.length > 4) {
+    markup = `<label class="select-label">${icon(regional ? 'pin' : 'route')}${regional ? 'State' : 'Explore'}
+      <select id="scope-select">${choices.map((s) => `<option value="${s.id}" ${s.id === state.scope ? 'selected' : ''}>${esc(s.label)}</option>`).join('')}</select></label>`;
+  } else if (choices.length > 1) {
+    markup = `<div class="scope-tabs" role="group" aria-label="Pathway section">${choices.map((s) => `<button data-scope="${s.id}" aria-pressed="${s.id === state.scope}">${esc(s.label)}</button>`).join('')}</div>`;
+  }
+  if (view() === 'map') markup += ' <span class="hint">Select a stop for details</span>';
+  bar.innerHTML = markup;
+  if ($('scope-select')) $('scope-select').onchange = (e) => chooseScope(e.target.value);
+  bar.hidden = !markup.trim();
+}
+
+function drawView(target) {
+  graph?.destroy();
+  graph = null;
+  const isMap = view() === 'map';
+  document
+    .querySelectorAll('[data-view]')
+    .forEach((btn) => btn.setAttribute('aria-pressed', String(view() === btn.dataset.view)));
+  $('map-view').hidden = !isMap;
+  $('steps-view').hidden = isMap;
+  scopeControls();
+  if (isMap) {
+    observeRows(null);
+    graph = createMap($('graph-container'), activeScope, showDetails, target);
+    $('steps-view').replaceChildren();
+  } else drawSteps();
+  const more = $('map-more');
+  more.innerHTML = '';
+  if (state.path === 'JEE' && state.scope === 'degree') {
+    more.innerHTML = `<button data-scope="beyond">Explore careers after B.Tech ${icon('arrow')}</button>`;
+  } else if (state.path === 'JEE' && state.scope === 'beyond') {
+    more.innerHTML = `<button data-scope="degree">Explore routes to B.Tech ${icon('arrow')}</button>`;
+  }
+}
+
+function routeLabel(ids, index) {
+  if (state.path === 'JEE' && state.scope === 'degree') {
+    if (ids.includes('iit')) return 'IITs via JEE Advanced';
+    if (ids.includes('nit')) return 'NITs, IIITs & GFTIs';
+    return 'Private engineering colleges';
+  }
+  const other = activeRoutes.filter((_, i) => i !== index);
+  // Prefer one distinguishing step. Some destinations have several possible routes.
+  const unique = [...ids].reverse().find((id) => !other.some((p) => p.includes(id)));
+  if (unique) return byId(unique).label;
+  const detail = ids.filter((id, i) => i < ids.length - 1 && other.some((p) => !p.includes(id)));
+  return [...detail.slice(-2), ids.at(-1)].map((id) => byId(id).label).join(' → ');
+}
+function drawSteps() {
+  const ids = activeRoutes[state.route];
+  const names = activeRoutes.map((p, i) => routeLabel(p, i));
+  const variants =
+    activeRoutes.length > 1
+      ? `<label class="select-label">${icon('route')} Route
+      <select id="route-select">${names.map((s, i) => `<option value="${i}" ${state.route === i ? 'selected' : ''}>${esc(names.indexOf(s) === names.lastIndexOf(s) ? s : activeRoutes[i].map((id) => byId(id).label).join(' → '))}</option>`).join('')}</select></label>`
+      : '';
+  const steps = ids
+    .map((id, i) => {
+      const n = byId(id),
+        d = n.details;
+      const edge = activeScope.edges.find((e) => e.to === id && e.from === ids[i - 1]);
+      return `<li class="${n.type}">${edge?.label ? `<span class="edge-note">${esc(edge.label)}</span>` : ''}
+      <button class="step" data-id="${id}">
+        <span class="station">${icon(KINDS[n.type][1])}</span>
+        <span class="step-copy"><small>${esc(KINDS[n.type][0])}</small><strong>${esc(n.label)}</strong>
+        ${d.duration ? `<span class="time">${icon('clock')}${esc(d.duration)}</span>` : ''}</span>${icon('right')}
+      </button></li>`;
+    })
+    .join('');
+  $('steps-view').innerHTML =
+    `<div class="steps-head">${variants}<span>${ids.length} steps</span></div><ol>${steps}</ol>`;
+  observeRows($('steps-view').querySelector('ol'));
+  if ($('route-select'))
+    $('route-select').onchange = (e) => {
+      state.route = Number(e.target.value);
+      drawSteps();
+      writeLocation('replace');
+      $('route-select').focus({ preventScroll: true });
+    };
+  document
+    .querySelectorAll('.step')
+    .forEach((button) => (button.onclick = () => showDetails(button.dataset.id, button)));
+}
+
+// Dialog content only uses the supplied data. Preserve the current map position on close.
+function present(body, origin) {
+  if (!modal.open) returnTo = origin || document.activeElement;
+  moveToast();
+  modal.innerHTML = `<button class="icon-btn close-modal" aria-label="Close" id="modal-close-btn" data-action="close">${icon('x')}</button>${body}`;
+  if (!modal.open) modal.showModal();
+  modal.scrollTop = 0;
+  $('modal-close-btn').focus({ preventScroll: true });
+}
+function hideDialog(update = true) {
+  const hasNode = selectedNode;
+  selectedNode = null;
+  moveToast();
+  modal.close();
+  if (update && hasNode) writeLocation('replace');
+  if (update && returnTo?.isConnected) returnTo.focus({ preventScroll: true });
+  returnTo = null;
+}
+function score(label, v, word) {
+  return `<div class="score"><span>${label}</span><strong>${v ? esc(word(v)) : 'Unrated'}</strong>
+    <span>${v}/10</span><meter min="0" max="10" value="${v}" aria-label="${label}"></meter></div>`;
+}
+function showDetails(id, el, update = true) {
+  const node = byId(id);
+  if (!node) return;
+  const d = node.details;
+  const links = [...(d.links || [])];
+  if (d.officialLink && !links.some((l) => l.url === d.officialLink))
+    links.push({ label: 'Official website', url: d.officialLink });
+  const rows = [
+    ['Duration', d.duration],
+    ['Average salary', d.avgSalary],
+    ['Hiring rate', d.hiringRate],
+    ['Job growth', d.jobGrowth],
+    ...Object.entries(d.stats || {}).map(([key, v]) => [
+      key.replace(/([A-Z])/g, ' $1').replace(/^./, (c) => c.toUpperCase()),
+      v,
+    ]),
+  ].filter(([, v]) => v != null && v !== '');
+  const incoming = currentExam().edges.filter((e) => e.to === id && e.label);
+  const refs = links
+    .filter((l) => /^https?:\/\//i.test(l.url))
+    .map(
+      (l) =>
+        `<a href="${esc(l.url)}" target="_blank" rel="noopener noreferrer">${esc(l.label)}${icon('corner')}</a>`
+    );
+  const stateJump = ['govt_med_officer', 'govt_nursing_officer'].includes(id);
+  // Keep the chosen branch when moving from the diagram to the timeline.
+  if (!activeRoutes[state.route].includes(id)) {
+    const route = activeRoutes.findIndex((ids) => ids.includes(id));
+    if (route !== -1) state.route = route;
+  }
+  selectedNode = id;
+  if (update) writeLocation('replace');
+  present(
+    `<div class="kind ${node.type}">${icon(KINDS[node.type][1])}${KINDS[node.type][0]}</div>
+    <h2 id="modal-title">${esc(d.title || node.label)}</h2>
+    <p>${esc(d.description)}</p>
+    ${d.requirements.length ? `<h3>Requirements</h3><ul>${d.requirements.map((r) => `<li>${esc(r)}</li>`).join('')}</ul>` : ''}
+    ${rows.length ? `<dl>${rows.map(([name, val]) => `<div><dt>${esc(name)}</dt><dd>${esc(val)}</dd></div>`).join('')}</dl>` : ''}
+    ${incoming.length ? `<h3>Entry routes</h3><ul>${incoming.map((e) => `<li>${esc(byId(e.from).label)} · ${esc(e.label)}</li>`).join('')}</ul>` : ''}
+    <div class="scores">${score('Difficulty', node.difficulty, diffLabel)}${score('Career security', node.security, secLabel)}</div>
+    <p class="advisory">Scores and salaries are estimates. Check the latest official notice before applying.</p>
+    ${refs.length ? `<h3>References</h3><div class="refs">${refs.join('')}</div>` : ''}
+    ${stateJump ? `<button class="primary" id="view-state-med-btn" data-path="STATE_MED">Explore state pathways ${icon('arrow')}</button>` : ''}
+    <button class="nav-action modal-share" data-action="share">${icon('share')}Share this step</button>`,
+    el
+  );
+}
+
+function showHelp(origin) {
+  present(
+    `<div class="kind exam">${icon('route')}After 12th</div>
+    <h2 id="modal-title">How to explore a pathway</h2>
+    <h3>Find a starting point</h3><p>Search for an exam, course or job with Ctrl or ⌘ + K. Use the arrow keys and Enter to pick a result.</p>
+    <h3>Read the map</h3><p>Follow the arrows across the map or down the screen. Hover or focus on a stop to trace earlier steps. Select it for requirements, scores and any reference links.</p>
+    <h3>Move around</h3><p>Drag to pan. Use the zoom buttons, wheel or pinch to zoom, and the fit button to see the full map. With the map focused, use the arrow keys, +, − and 0.</p>
+    <h3>Follow one route</h3><p>Choose Steps for a vertical timeline. Use the route menu to explore alternatives. Share a route or an individual stop with a link.</p>
+    <p class="advisory">This guide uses a saved dataset. Verify admissions, pay and eligibility with the relevant authority.</p>`,
+    origin
+  );
+}
+// Search both scopes and individual stops, with predictable keyboard selection.
+let matches = [],
+  cursor = -1;
+function closeSearch() {
+  results.hidden = true;
+  matches = [];
+  cursor = -1;
+  input.value = '';
+  input.setAttribute('aria-expanded', 'false');
+  input.removeAttribute('aria-activedescendant');
+  $('result-status').textContent = '';
+  document.body.classList.remove('finding');
+  search.querySelector('.clear').hidden = true;
+}
+function startSearch() {
+  document.body.classList.add('finding');
+  search.querySelector('.clear').hidden = false;
+  if (document.activeElement !== input) input.focus();
+}
+function normal(v) {
+  return String(v || '')
+    .toLowerCase()
+    .replace(/[.\s–_/-]+/g, ' ')
+    .trim();
+}
+function runSearch() {
+  const q = normal(input.value),
+    words = q.split(' ');
+  cursor = -1;
+  matches = [];
+  input.removeAttribute('aria-activedescendant');
+  results.hidden = q.length < 2;
+  input.setAttribute('aria-expanded', String(!results.hidden));
+  if (results.hidden) {
+    $('result-status').textContent = '';
+    return;
+  }
+  const aliases = { ca: 'ca_found', pcm: '12th_sci', pcb: '12th_bio' };
+  for (const key of keys) {
+    const exam = EXAM_DATA[key];
+    const collect = (id, label, title, desc) => {
+      const names = [label, title].map(normal);
+      let points = id === aliases[q] ? 200 : 0;
+      if (names.includes(q)) points += 120;
+      else if (names.some((t) => t.startsWith(q))) points += 70;
+      else if (names.some((t) => t.includes(q))) points += 40;
+      else if (words.every((w) => [...names, normal(desc)].some((t) => t.includes(w)))) points += 5;
+      if (points) matches.push({ key, id, label, points });
+    };
+    collect(null, content[key][0], exam.label, key);
+    for (const n of exam.nodes) collect(n.id, n.label, n.details.title, n.details.description);
+  }
+  matches.sort((a, b) => b.points - a.points);
+  matches = matches.slice(0, 12);
+  results.innerHTML =
+    matches
+      .map(
+        (
+          m,
+          i
+        ) => `<button type="button" class="sr-item" role="option" aria-selected="false" tabindex="-1" id="opt-${i}">
+    ${glyph(m.key)}<span><strong>${esc(m.label)}</strong><small>${esc(m.id ? content[m.key][0] : 'Explore pathway')}</small></span>${icon('arrow')}</button>`
+      )
+      .join('') || '<p class="empty">No matches. Try JEE, nursing or banking.</p>';
+  results.scrollTop = 0;
+  $('result-status').textContent = matches.length ? matches.length + ' search results' : 'No matches';
+}
+function pick(i) {
+  const match = matches[i];
+  if (!match) return;
+  input.blur();
+  render({ path: match.key, view: state.view }, 'push', match.id);
+}
+input.addEventListener('focus', startSearch);
+input.addEventListener('input', runSearch);
+results.addEventListener('click', (e) => {
+  const choice = e.target.closest('[role=option]');
+  if (choice) pick(Number(choice.id.slice(4)));
+});
+input.addEventListener('keydown', (e) => {
+  if (e.key === 'Escape') {
+    e.preventDefault();
+    closeSearch();
+    input.blur();
+    return;
+  }
+  if (!matches.length) return;
+  if (e.key === 'Enter') {
+    e.preventDefault();
+    pick(Math.max(0, cursor));
+    return;
+  }
+  if (!['ArrowDown', 'ArrowUp'].includes(e.key)) return;
+  e.preventDefault();
+  cursor =
+    cursor < 0
+      ? e.key === 'ArrowDown'
+        ? 0
+        : matches.length - 1
+      : (cursor + (e.key === 'ArrowDown' ? 1 : -1) + matches.length) % matches.length;
+  [...results.children].forEach((item, i) => item.setAttribute('aria-selected', String(i === cursor)));
+  const active = results.children[cursor];
+  input.setAttribute('aria-activedescendant', active.id);
+  active.scrollIntoView({ block: 'nearest' });
+});
+search.querySelector('.clear').onclick = () => {
+  closeSearch();
+  input.blur();
+};
+document.addEventListener('focusin', (e) => {
+  if (!search.contains(e.target) && document.body.classList.contains('finding')) closeSearch();
+});
+document.addEventListener('pointerdown', (e) => {
+  if (!search.contains(e.target) && document.body.classList.contains('finding')) closeSearch();
+});
+
+function notify(text) {
+  const toast = $('toast');
+  clearTimeout(toastTimer);
+  (modal.open ? modal : document.body).append(toast);
+  toast.textContent = text;
+  toast.hidden = false;
+  toastTimer = setTimeout(() => {
+    toast.hidden = true;
+    document.body.append(toast);
+  }, 2100);
+}
+function moveToast() {
+  if (modal.contains($('toast'))) document.body.append($('toast'));
+}
+async function share() {
+  const url = new URL(location.href);
+  if (!url.searchParams.has('view')) url.searchParams.set('view', view());
+  if (url.protocol === 'file:') {
+    notify('Use the hosted site to share this route.');
+    return;
+  }
+  try {
+    await navigator.clipboard.writeText(url.href);
+    notify(selectedNode ? 'Step link copied' : 'Route link copied');
+  } catch {
+    window.prompt('Copy this link', url.href);
+  }
+}
+
+document.addEventListener('click', (e) => {
+  const b = e.target.closest(
+    '[data-gallery],[data-path],[data-scope],[data-view],[data-action],#logo-wrap'
+  );
+  if (!b || e.ctrlKey || e.shiftKey || e.metaKey || e.altKey) return;
+  const { action, gallery, path, scope, view: mode } = b.dataset;
+  if (b.id === 'logo-wrap') {
+    e.preventDefault();
+    render({});
+    return;
+  }
+  if (gallery) {
+    $('home-cards').classList.toggle('as-list', gallery === 'list');
+    document
+      .querySelectorAll('[data-gallery]')
+      .forEach((el) => el.setAttribute('aria-pressed', String(el === b)));
+  }
+  if (path) {
+    e.preventDefault();
+    render({ path, view: state.view });
+  }
+  if (scope && scope !== state.scope) chooseScope(scope);
+  if (mode && mode !== view()) {
+    state.view = mode;
+    drawView();
+    writeLocation('replace');
+  }
+  switch (action) {
+    case 'browse':
+      $('pathways').scrollIntoView({
+        behavior: reduceMotion.matches ? 'instant' : 'smooth',
+      });
+      break;
+    case 'help':
+      showHelp(b);
+      break;
+    case 'share':
+      share();
+      break;
+    case 'close':
+      hideDialog();
+      break;
+    case 'find':
+      startSearch();
+      break;
+    case 'sidebar': {
+      const open = !$('app').classList.contains('open');
+      setSidebar(open);
+      const focus = open
+        ? $('sidebar').querySelector('[aria-current]')
+        : document.querySelector('.side-open');
+      focus?.focus({ preventScroll: true });
+      break;
+    }
+  }
+});
+modal.addEventListener('cancel', (e) => {
+  e.preventDefault();
+  hideDialog();
+});
+modal.addEventListener('click', (e) => {
+  if (e.target !== modal) return;
+  const r = modal.getBoundingClientRect();
+  if (e.clientX < r.left || e.clientX > r.right || e.clientY < r.top || e.clientY > r.bottom)
+    hideDialog();
+});
+document.addEventListener('keydown', (e) => {
+  if (modal.open) return;
+  if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === 'k') {
+    e.preventDefault();
+    startSearch();
+    input.select();
+  }
+  if (e.key === 'Escape' && state.path && compact.matches && $('app').classList.contains('open'))
+    setSidebar(false);
+});
+window.addEventListener('popstate', readLocation);
+compact.addEventListener('change', () => setSidebar(!compact.matches && !navHidden));
+mobile.addEventListener('change', () => {
+  if (state.path && !state.view) drawView(selectedNode);
+});
+$('shortcut').textContent = /Mac|iPhone|iPad/.test(navigator.platform) ? '⌘ K' : 'Ctrl K';
+buildNavigation();
+if (location.protocol === 'file:') {
+  $('logo-wrap').href = location.href.split(/[?#]/)[0];
+  for (const a of document.querySelectorAll('a[data-path]')) a.href = '#path=' + a.dataset.path;
+}
+readLocation();
