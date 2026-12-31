@@ -1,148 +1,205 @@
-<!DOCTYPE html>
+<!doctype html>
 <html lang="en">
-<head>
-  <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>AFTER 12th</title>
-  <meta name="description" content="Interactive flowcharts for every major Indian exam — JEE, NEET, UPSC, CA, NDA. See the path from 12th to career with difficulty and security scores.">
-  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com; img-src 'self' data:; connect-src 'self'; frame-ancestors 'none'; form-action 'self'; base-uri 'self';">
-  <meta http-equiv="X-Content-Type-Options" content="nosniff">
-  <link rel="preconnect" href="https://fonts.googleapis.com">
-  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="style.css?v=3">
-</head>
-<body>
-<!-- Error display (only visible if there's an error) -->
-<div id="error-log" style="display:none; position:fixed; top:0; left:0; right:0; background:red; color:white; padding:20px; z-index:9999; white-space:pre-wrap; font-family:monospace;"></div>
-<script>
-  window.onerror = function(message, source, lineno, colno, error) {
-    var log = document.getElementById('error-log');
-    log.style.display = 'block';
-    log.innerText += message + ' at ' + source + ':' + lineno + ':' + colno + '\n';
-    if (error && error.stack) log.innerText += error.stack + '\n';
-  };
-  window.addEventListener("unhandledrejection", function(event) {
-    var log = document.getElementById('error-log');
-    log.style.display = 'block';
-    log.innerText += 'Unhandled Promise Rejection: ' + event.reason + '\n';
-  });
-</script>
-<!-- Mouse Glow Element -->
-<div id="mouse-glow"></div>
-
-<!-- Home Screen -->
-<div id="home-screen" class="home-screen">
-  <div class="home-hero">
-    <div class="home-logo-wrap">
-      <img src="logo.png" class="home-logo-img" alt="AFTER 12th Logo">
-      <div>
-        <div class="home-logo-text">AFTER 12th</div>
-        <div class="home-logo-tagline">Stop guessing the future. Visualise the path.</div>
-      </div>
-    </div>
-    <p class="home-subtitle">Choose a career path to explore the full roadmap — every exam, milestone, and outcome visualised.</p>
-    
-    <div class="home-search-wrap search-wrap" id="home-search-container">
-      <span class="search-icon">🔍</span>
-      <input type="text" id="home-search-input" class="home-search-input" placeholder="Search pathways, exams, roles... (⌘K)" autocomplete="off">
-      <div id="home-search-results" class="search-results"></div>
-    </div>
-  </div>
-  <div id="home-cards" class="home-cards"></div>
-  <div class="home-theme-row">
-    <button id="home-theme-toggle" class="theme-toggle" aria-label="Toggle Theme" title="Toggle Theme">☀️</button>
-  </div>
-</div>
-
-<div class="app" id="app" style="display:none">
-
-  <!-- Header -->
-  <header class="site-header">
-    <div class="logo-wrap" id="logo-wrap" role="button" aria-label="Go to Home" title="Go to Home">
-      <img src="logo.png" class="logo-icon" alt="AFTER 12th Logo">
-      <div>
-        <div class="logo-text">AFTER 12th</div>
-        <div class="logo-sub-group">
-          <span class="logo-sub">Stop guessing the future.<br>Visualise the path.</span>
-          <span class="sidebar-toggle-text" id="sidebar-toggle-text">Hide Sidebar</span>
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+    <title>After 12th · Explore career pathways</title>
+    <meta
+      name="description"
+      content="Explore Indian entrance exams, degrees and career pathways in an interactive map or step-by-step guide."
+    />
+    <meta
+      http-equiv="Content-Security-Policy"
+      content="default-src 'self'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com; img-src 'self' data:; connect-src 'self'; form-action 'self'; base-uri 'self'"
+    />
+    <link rel="icon" href="logo.png" />
+    <script>
+      try {
+        document.documentElement.dataset.theme =
+          localStorage.getItem('theme') === 'dark' ? 'dark' : 'light';
+      } catch {}
+    </script>
+    <link rel="stylesheet" href="style.css?v=20" />
+  </head>
+  <body>
+    <header class="masthead">
+      <div class="nav-wrap">
+        <a class="brand" id="logo-wrap" href="./" aria-label="After 12th home">
+          <img src="logo.png" alt="" width="40" height="40" />
+          <span>After 12th</span>
+        </a>
+        <div id="header-search"></div>
+        <div class="site-actions">
+          <button class="nav-action" data-action="browse" data-home>
+            <i data-icon="route"></i>Pathways
+          </button>
+          <button class="nav-action" data-action="help" data-home>
+            <i data-icon="help"></i>How it works
+          </button>
+          <button
+            class="nav-action mobile-search"
+            data-action="find"
+            data-explorer
+            aria-label="Search pathways"
+          >
+            <i data-icon="search"></i>
+          </button>
+          <button
+            class="nav-action share-btn"
+            id="share-btn"
+            data-action="share"
+            data-explorer
+            aria-label="Share current route"
+          >
+            <i data-icon="share"></i><span>Share route</span>
+          </button>
+          <span class="divider"></span>
+          <button
+            class="icon-btn"
+            data-action="theme"
+            id="theme-toggle"
+            aria-label="Switch theme"
+          ></button>
         </div>
       </div>
-    </div>
-
-    <div class="search-wrap">
-
-      <span class="search-icon">🔍</span>
-      <input
-        type="text"
-        id="search-input"
-        class="search-input"
-        placeholder="Search pathways... (⌘K)"
-        autocomplete="off"
-      >
-      <div id="search-results" class="search-results"></div>
-    </div>
-    
-  </header>
-
-  <div class="main-layout">
-    <!-- Sidebar -->
-    <aside id="sidebar" class="sidebar">
-      <div id="tab-bar" class="vertical-tabs"></div>
-      <div class="sidebar-footer">
-        <button id="share-btn" class="share-btn">
-          <span class="share-icon">🔗</span> <span id="share-text">Share Website</span>
-        </button>
-        <div class="theme-row">
-          <span class="sidebar-footer-label">Switch theme</span>
-          <button id="theme-toggle" class="theme-toggle" aria-label="Toggle Theme" title="Toggle Theme">☀️</button>
+    </header>
+    <main id="home-screen">
+      <section class="hero">
+        <div class="shell hero-inner">
+          <div class="hero-copy">
+            <h1>
+              What comes after<br /><span
+                >Class 12?<svg viewBox="0 0 300 18" preserveAspectRatio="none" aria-hidden="true">
+                  <path d="M2 15 Q134 -7 297 10 Q300 10 295 14 Q150 6 5 18Z" /></svg
+              ></span>
+            </h1>
+            <p>Explore entrance exams, degrees and the careers they lead to.</p>
+            <div id="home-search"></div>
+          </div>
+          <img class="campus" alt="" width="650" height="394" src="campus.svg" />
         </div>
-      </div>
-    </aside>
-
-    <!-- Main Graph Area -->
-    <main class="graph-section">
-      <div class="graph-header-bar">
-        <div id="graph-header"></div>
-        <div id="graph-legend"></div>
-      </div>
-
-      <div class="graph-wrapper">
-        <div id="graph-container"></div>
-        <div class="zoom-controls">
-          <button id="zoom-in" title="Zoom In">+</button>
-          <button id="zoom-reset" title="Default View">⛶</button>
-          <button id="zoom-out" title="Zoom Out">−</button>
+      </section>
+      <section class="shell gallery" id="pathways" aria-labelledby="path-title">
+        <div class="section-head">
+          <h2 id="path-title">Explore pathways</h2>
+          <div class="switch" role="group" aria-label="Pathway display">
+            <button data-gallery="grid" aria-label="Grid view" aria-pressed="true" title="Grid view">
+              <i data-icon="grid"></i>
+            </button>
+            <button data-gallery="list" aria-label="List view" aria-pressed="false" title="List view">
+              <i data-icon="list"></i>
+            </button>
+          </div>
         </div>
-      </div>
+        <div id="home-cards"></div>
+      </section>
     </main>
-  </div>
-
-  <!-- Footer -->
-  <footer class="site-footer">
-    Data is approximate and for guidance only · Salary figures are market estimates ·
-    Always verify from official sources like <a href="https://upsc.gov.in" target="_blank" rel="noopener noreferrer">upsc.gov.in</a>,
-    <a href="https://jeemain.nta.nic.in" target="_blank" rel="noopener noreferrer">NTA</a>,
-    <a href="https://icai.org" target="_blank" rel="noopener noreferrer">ICAI</a>
-  </footer>
-
-</div>
-
-<!-- Tooltip (global, reused) -->
-<div id="node-tooltip"></div>
-
-<!-- Modal Overlay -->
-<div id="modal-overlay"></div>
-
-<!-- Modal -->
-<div id="modal" role="dialog" aria-modal="true"></div>
-
-<!-- Scripts (order matters) -->
-<script src="examData.js?v=4"></script>
-<script src="layout.js?v=3"></script>
-<script src="graph.js?v=3"></script>
-<script src="app.js?v=3"></script>
-
-</body>
+    <main id="app" hidden>
+      <button class="scrim" aria-label="Close pathways" data-action="sidebar" hidden></button>
+      <aside id="sidebar" aria-label="Pathway navigation">
+        <div class="side-head">
+          <h2>Pathways</h2>
+          <button aria-label="Hide pathways" class="icon-btn" data-action="sidebar">
+            <i data-icon="panel"></i>
+          </button>
+        </div>
+        <nav id="tab-bar" aria-label="Switch pathway"></nav>
+        <button class="nav-action" data-action="help"><i data-icon="help"></i>How it works</button>
+      </aside>
+      <section class="workspace" aria-labelledby="path-heading">
+        <div class="workspace-title">
+          <button
+            class="icon-btn side-open"
+            data-action="sidebar"
+            aria-controls="sidebar"
+            aria-label="Show pathways"
+          >
+            <i data-icon="panel"></i>
+          </button>
+          <h1 id="path-heading" tabindex="-1"></h1>
+          <div class="switch" role="group" aria-label="Explore pathway as">
+            <button data-view="map"><i data-icon="route"></i>Map</button>
+            <button data-view="steps"><i data-icon="list"></i>Steps</button>
+          </div>
+        </div>
+        <div id="focus-bar"></div>
+        <div id="map-view">
+          <section class="map-paper" aria-label="Interactive pathway">
+            <div
+              id="graph-container"
+              role="group"
+              aria-label="Route map. Use the arrow keys to pan, plus or minus to zoom, and Tab to visit each stop."
+              tabindex="0"
+            ></div>
+            <div class="zoom-tools" role="group" aria-label="Map controls">
+              <button class="icon-btn" id="zoom-out" aria-label="Zoom out" title="Zoom out">
+                <i data-icon="minus"></i>
+              </button>
+              <button id="zoom-level" title="Reset to 100%" aria-label="Reset to 100 percent">
+                100%
+              </button>
+              <button class="icon-btn" id="zoom-in" aria-label="Zoom in" title="Zoom in">
+                <i data-icon="plus"></i>
+              </button>
+              <span class="divider"></span>
+              <button
+                class="icon-btn"
+                id="zoom-reset"
+                aria-label="Fit entire map"
+                title="Fit entire map"
+              >
+                <i data-icon="fit"></i>
+              </button>
+            </div>
+            <button class="map-help icon-btn" data-action="help" aria-label="Map help">
+              <i data-icon="help"></i>
+            </button>
+          </section>
+          <div class="map-notes"><div id="graph-legend"></div></div>
+        </div>
+        <div id="steps-view" hidden></div>
+        <div id="map-more"></div>
+      </section>
+    </main>
+    <footer class="foot">
+      <div class="shell">
+        <i data-icon="info"></i
+        ><span
+          >For guidance only. Scores and salaries are estimates. Verify current requirements with
+          official sources such as
+          <a href="https://upsc.gov.in/" target="_blank" rel="noopener noreferrer">UPSC</a>,
+          <a href="https://jeemain.nta.nic.in/" target="_blank" rel="noopener noreferrer">NTA</a> and
+          <a href="https://icai.org/" target="_blank" rel="noopener noreferrer">ICAI</a>.</span
+        >
+      </div>
+    </footer>
+    <div id="search-wrap" role="search">
+      <i data-icon="search"></i>
+      <input
+        type="search"
+        id="search-input"
+        aria-label="Search pathways, exams and careers"
+        role="combobox"
+        aria-expanded="false"
+        aria-autocomplete="list"
+        aria-controls="search-results"
+        autocomplete="off"
+        spellcheck="false"
+        placeholder="Search exams, courses or careers"
+      />
+      <kbd id="shortcut" aria-hidden="true">⌘ K</kbd>
+      <button class="icon-btn clear" aria-label="Close search" hidden><i data-icon="x"></i></button>
+      <div id="search-results" role="listbox" aria-label="Search results" hidden></div>
+      <div id="result-status" class="sr-only" role="status"></div>
+    </div>
+    <dialog id="modal" aria-labelledby="modal-title"></dialog>
+    <div id="node-tooltip" hidden aria-hidden="true"></div>
+    <div role="status" id="toast" hidden></div>
+    <noscript>Enable JavaScript to explore these pathways.</noscript>
+    <script src="examData.js?v=4"></script>
+    <script src="icons.js?v=20"></script>
+    <script src="layout.js?v=20"></script>
+    <script src="graph.js?v=20"></script>
+    <script src="app.js?v=20"></script>
+  </body>
 </html>
-
