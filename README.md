@@ -1,51 +1,59 @@
 # After 12th
 
-What can you do after JEE Main? Follow the arrows to compare college routes, see where they lead to a B.Tech degree, then trace the options for work or further study.
+Explore Indian entrance exams, degrees and careers after Class 12. Compare routes on a map or follow one route step by step, from the subjects you studied to the options that open up after graduation.
 
-After 12th maps **10 pathways** through Indian entrance exams, degrees and careers. The current dataset contains 269 nodes and 225 connections.
+**[Open the live demo](https://its-rhythm-here.github.io/after-12th/)** · [Explore engineering](https://its-rhythm-here.github.io/after-12th/?path=JEE) · [Explore medicine](https://its-rhythm-here.github.io/after-12th/?path=NEET)
 
-![Engineering flowchart showing the branches from JEE Mains to different college routes and a B.Tech degree](docs/engineering.png)
+![Desktop and phone homepages with search and colour-coded pathways for engineering, medicine and other fields](docs/home.png)
 
-## Try a pathway
+## Try a route to B.Tech
 
-From the repository root, start a local server with Python 3. No build step is required.
+1. Open [Engineering (JEE)](https://its-rhythm-here.github.io/after-12th/?path=JEE) and choose **To B.Tech**.
+2. In **Map**, hover over or focus on **IIT (Top 23)** to trace the route back through JEE Advanced and JEE Mains. Select an exam to see its requirements, duration and references.
+3. Switch to **Steps** and use the route menu to compare the IIT route with the NIT, IIIT and GFTI route. On phones, Steps opens first.
+4. Choose **After B.Tech** to explore work and further study. Use **Share route** to send someone the same view.
+
+![Engineering on desktop shows three routes to B.Tech. The phone shows the five steps through JEE Advanced and an IIT.](docs/engineering.png)
+
+## What's new in V2.0
+
+- **Search across 10 pathways.** Press `Ctrl+K` or `Cmd+K`, type an exam, degree or career, then use the arrow keys and `Enter` to open a result.
+- **Narrow the map.** Explore one stage at a time, filter clerical and medical jobs by state, or open the full pathway. Drag to pan and pinch or scroll to zoom.
+- **Share a specific step.** Open a stop and select **Share this step**. The link preserves the route, view and selected state where applicable.
+- **Follow the colours.** Icons and labels distinguish exams, institutions, milestones and careers on a dark background. Hover highlights and scroll animations respect reduced-motion preferences.
+
+> [!NOTE]
+> V2.0 uses the original snapshot of 269 stops and 225 connections. Salary figures and ratings are estimates. Check the latest official notices for eligibility and application dates.
+
+## Run locally
+
+From the repository root, start a local server with Python 3. The app requires no build step or package installation.
 
 ```sh
 python3 -m http.server 8080 --bind 127.0.0.1
 ```
 
-1. Open [Engineering (JEE)](http://127.0.0.1:8080/?path=JEE) or [browse all pathways](http://127.0.0.1:8080/).
-2. Press `Ctrl+K` or `Cmd+K`, search for `JEE Mains` and select the exam. The detail panel lists requirements, duration and reference links where available.
-3. Press `Esc` to return to the map. Drag to pan, use the zoom controls and hover over a destination to highlight the steps leading to it.
-4. Choose a different pathway in the sidebar or switch between light and dark themes.
+Open [After 12th locally](http://127.0.0.1:8080/). Use the [live demo](https://its-rhythm-here.github.io/after-12th/) for links you want others to open.
 
-> [!NOTE]
-> Salary ranges, difficulty and career security scores are estimates. Check the relevant exam authority’s current notice before making an application decision.
+<details>
+<summary>How the app works</summary>
 
-## How the map works
-
-The app runs in the browser using HTML, CSS, vanilla JavaScript and SVG. It reads a bundled dataset and calculates the layout locally.
+The browser builds both views from the same dataset using HTML, CSS, vanilla JavaScript and SVG.
 
 ```mermaid
 flowchart TD
-    A["examData.js · Pathways"] --> B["app.js · Search and selection"]
-    B --> C["layout.js · Node positions"]
-    B --> D["graph.js · SVG map"]
-    C --> D
-    D --> E["app.js · Details on click"]
+    A["examData.js · Pathway data"] --> B["layout.js · Filters and routes"]
+    B --> C["graph.js · Interactive map"]
+    B --> D["app.js · Steps"]
+    C --> E["app.js · Stop details and sharing"]
+    D --> E
 ```
 
-<details>
-<summary>Project files</summary>
-
-- `index.html`, `style.css` and `logo.png` provide the interface, themes and branding.
-- `examData.js` decodes the embedded JSON into `EXAM_DATA`.
-- `app.js` handles navigation, search results, theme preferences and detail panels.
-- `layout.js` groups nodes into layers and assigns coordinates.
-- `graph.js` draws the map, handles zoom and pan, and highlights earlier steps.
+- `index.html` and `style.css` define the layout, dark palette and motion.
+- `app.js` handles search, navigation, the timeline, details and shared links.
+- `examData.js` contains the pathway records and connections.
+- `layout.js` groups related stops, finds routes and calculates map positions.
+- `graph.js` draws the map and handles keyboard, mouse and touch input.
+- `icons.js`, `campus.svg` and `logo.png` provide the visual assets.
 
 </details>
-
-## Status
-
-In progress. The pathway data is a snapshot. On some desktop layouts, cards can cover the home-page search results. Open a pathway first to use the header search.
